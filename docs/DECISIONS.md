@@ -8,7 +8,7 @@ This document records all architectural and design decisions, conflicts resolved
 
 ---
 
-## Decisions made in M0
+## Decisions made in M0 
 
 ### Decision: Modular monolith architecture
 

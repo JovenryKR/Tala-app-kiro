@@ -1,0 +1,111 @@
+import { Router, Request, Response } from 'express';
+import { generateToken } from '@/modules/identity/jwt.js';
+import { getUserByUsername, getActivRoleGrants } from '@/modules/identity/repository.js';
+import { AuthenticationError, ValidationError, APIResponse } from '@/types/index.js';
+import { logger } from '@/utils/logger.js';
+import bcrypt from 'bcryptjs';
+
+const router = Router();
+
+interface LoginRequest {
+  username: string;
+  password: string;
+  officeId: string;
+}
+
+interface LoginResponse {
+  token: string;
+  user: {
+    id: string;
+    username: string;
+    email: string;
+    fullName: string;
+    officeId: string;
+    roles: string[];
+  };
+  expiresIn: number;
+}
+
+/**
+ * POST /auth/login
+ * Demo: Authenticate user and return JWT
+ *
+ * Note: In production, this would integrate with PICTP's identity provider.
+ * This endpoint uses bcrypt-hashed passwords for demo only.
+ */
+router.post('/login', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { username, password, officeId } = req.body as LoginRequest;
+
+    if (!username || !password || !officeId) {
+      throw new ValidationError('Missing required fields: username, password, officeId');
+    }
+
+    const user = await getUserByUsername(username);
+    if (!user) {
+      logger.warn('Login failed: user not found', { username });
+      throw new AuthenticationError('Invalid username or password');
+    }
+
+    if (user.officeId !== officeId) {
+      logger.warn('Login failed: office mismatch', { username, providedOffice: officeId });
+      throw new AuthenticationError('Invalid username or password');
+    }
+
+    // Demo: Compare password with hashed value
+    // In production, use real identity provider
+    const passwordMatch = await bcrypt.compare(password, user.passwordHash);
+    if (!passwordMatch) {
+      logger.warn('Login failed: password mismatch', { username });
+      throw new AuthenticationError('Invalid username or password');
+    }
+
+    // Get active roles
+    const roles = await getActivRoleGrants(user.id, officeId);
+
+    // Generate token
+    const token = generateToken(user.id, user.username, officeId, roles);
+
+    const response: APIResponse<LoginResponse> = {
+      status: 'success',
+      data: {
+        token,
+        user: {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          fullName: user.fullName,
+          officeId: user.officeId,
+          roles,
+        },
+        expiresIn: parseInt(process.env.JWT_EXPIRY_HOURS || '2') * 3600,
+      },
+      timestamp: new Date(),
+    };
+
+    res.json(response);
+  } catch (error) {
+    logger.error('Login error', { error });
+    if (error instanceof ValidationError || error instanceof AuthenticationError) {
+      res.status(error.statusCode).json({
+        status: 'error',
+        error: {
+          code: error.code,
+          message: error.message,
+        },
+        timestamp: new Date(),
+      });
+    } else {
+      res.status(500).json({
+        status: 'error',
+        error: {
+          code: 'INTERNAL_ERROR',
+          message: 'Login failed',
+        },
+        timestamp: new Date(),
+      });
+    }
+  }
+});
+
+export default router;
