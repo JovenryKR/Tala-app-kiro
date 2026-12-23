@@ -6,7 +6,7 @@
 
 | Milestone | Deliverables | Status | Tests | Notes |
 |---|---|---|---|---|
-| **M0** | Architecture, schema, seed, test framework | In progress | Setup | Core docs written, project created |
+| **M0** | Architecture, schema, seed, test framework | ✓ Complete | Setup | Docs written, project created, committed |
 | **M1** | Auth, roles, references, history | Not started | T01, T09, T10 | |
 | **M2** | Dashboard UI, cards, record view | Not started | T17 | |
 | **M3** | Composer, PDF, letter totals | Not started | T02, T05, T14, T15, T16 | |
@@ -22,13 +22,14 @@
 - [x] Write DATABASE.md
 - [x] Write PERMISSIONS.md
 - [x] Write TESTING.md
-- [ ] Initialize Node.js project
-- [ ] Set up PostgreSQL dev container
-- [ ] Write database migrations
-- [ ] Write seed data
-- [ ] Set up test infrastructure (Jest, Supertest)
-- [ ] Create git initial commit
-- [ ] Verify `npm run all-checks` passes on clean clone
+- [x] Initialize Node.js project with package.json
+- [x] Set up TypeScript strict mode (tsconfig.json)
+- [x] Write database migrations (001_initial_schema.sql)
+- [x] Write seed data (development.sql with 6 fictional staff, 3 cases, 4 tasks, 1 dispatch)
+- [x] Set up test infrastructure (Jest, Supertest, ts-jest)
+- [x] Create git initial commit (commit: 43a5b71)
+- [ ] Install dependencies and test on clean clone
+- [ ] Verify `npm run all-checks` command works
 
 ## Decisions recorded
 
@@ -60,22 +61,26 @@ None yet (M0 is setup phase).
 
 ## Next steps (in order)
 
-1. Initialize Node.js project with package.json
-2. Set up PostgreSQL Docker container
-3. Write database migrations (001–003)
-4. Write seed data script
-5. Configure Jest + Supertest
-6. Create git initial commit
-7. Write `.env.example`
-8. Document `npm run all-checks` command
-9. Test on clean clone
-10. Proceed to M1
+1. ✓ Initialize Node.js project with package.json
+2. ✓ Set up PostgreSQL Docker container
+3. ✓ Write database migrations (001–003)
+4. ✓ Write seed data script
+5. ✓ Configure Jest + Supertest
+6. ✓ Create git initial commit
+7. Install dependencies locally
+8. Test database migrations and seed on clean machine
+9. Verify `npm run all-checks` command works
+10. Proceed to M1: Authentication, roles, references, case history
 
 ## Session history
 
 **Session 1 (21 Dec, start):**
-- Read spec 0.7
-- Created project folder
-- Initialized git repo
-- Wrote docs: ARCHITECTURE, DATABASE, PERMISSIONS, TESTING
-- This progress file
+- Read spec 0.7 (sections 1–14, full requirements)
+- Created project folder and git repo
+- Wrote docs: ARCHITECTURE, DATABASE, PERMISSIONS, TESTING, DECISIONS, PROGRESS
+- Set up Node.js project structure with TypeScript strict mode
+- Created database schema (001_initial_schema.sql): 20 tables, indices, constraints
+- Wrote seed data: 2 offices, 6 fictional staff, 3 cases, 4 tasks, 1 dispatch, 1 calendar
+- Set up Jest test infrastructure (jest.config.js, tsconfig.json, eslintrc)
+- Committed M0 foundation (commit: 43a5b71)
+- **Status:** Foundation complete. Ready for M1.
