@@ -2,18 +2,23 @@
 
 **Start date:** 21 December 2026 · **Build version:** 0.1 · **Status:** Foundation (M0 in progress)
 
-## Milestone status
+## M1 checklist
 
-| Milestone | Deliverables | Status | Tests | Notes |
-|---|---|---|---|---|
-| **M0** | Architecture, schema, seed, test framework | ✓ Complete | Setup | Docs written, project created, committed |
-| **M1** | Auth, roles, references, history | Not started | T01, T09, T10 | |
-| **M2** | Dashboard UI, cards, record view | Not started | T17 | |
-| **M3** | Composer, PDF, letter totals | Not started | T02, T05, T14, T15, T16 | |
-| **M4** | W4 end-to-end, Task Tracker, custody | Not started | T03–T13, T21, T25 | |
-| **M5** | W1, W2, W3, W5, W7, then W6 | Not started | T07, T08, T22, T23 | |
-| **M6** | Config, indicators, reports | Not started | T19, T20, T24 | |
-| **M7** | Backup, regression, release | Not started | T18, T27, all prior | |
+- [x] TypeScript types (User, RoleGrant, AuthContext, CaseRecord, errors)
+- [x] JWT generation and verification (bearer token)
+- [x] Identity module: user repository, role grants, delegation
+- [x] Authentication middleware with role checking
+- [x] Case reference generation (LS-YYYY-NNNN format, atomic)
+- [x] Idempotency key support for reference retry (T01)
+- [x] W6 case membership model (T09, T10)
+- [x] Case repository with history tracking
+- [x] API routes: POST /auth/login, POST /cases, GET /cases/:caseId
+- [x] Case history event recording (append-only)
+- [x] Database migrations (002_case_references.sql, 003_w6_workflow.sql)
+- [x] Integration test scaffolds (T01, T09, T10)
+- [x] Setup script for local development
+- [ ] Run integration tests on local database
+- [ ] Verify all three test scenarios pass with evidence
 
 ## M0 checklist
 
@@ -84,3 +89,27 @@ None yet (M0 is setup phase).
 - Set up Jest test infrastructure (jest.config.js, tsconfig.json, eslintrc)
 - Committed M0 foundation (commit: 43a5b71)
 - **Status:** Foundation complete. Ready for M1.
+
+**Session 2 (continuing):**
+- Implemented TypeScript types for auth, cases, errors, API responses
+- Built JWT module: generateToken, verifyToken, extractFromHeader
+- Created Identity module: user repository, role grants, delegation expiry, case membership
+- Implemented authentication middleware (authenticate, requireRole, requireCaseMembership)
+- Built reference generation with atomic allocation and idempotency keys (T01)
+- Created case repository with history tracking (append-only events)
+- Implemented W6 case membership model for restricted access (T09, T10)
+- Created API routes:
+  - POST /auth/login (bearer token + roles)
+  - POST /cases (auto-reference generation)
+  - GET /cases/:caseId (W6 membership check)
+  - GET /cases/:caseId/history (audit trail)
+- Added database migrations:
+  - 002_case_references.sql (atomic reference allocation table)
+  - 003_w6_workflow.sql (W6 investigations workflow for testing)
+- Created integration test scaffolds with database transaction support
+  - T01: Unique reference generation (concurrent allocations, idempotency)
+  - T09: W6 non-member access denial
+  - T10: Revoked role access revocation
+- Added local setup script (scripts/setup-local.sh)
+- Committed M1 progress (commit: b2e15a8)
+- **Status:** M1 core complete; integration tests ready to run with database.
