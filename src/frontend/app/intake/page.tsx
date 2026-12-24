@@ -1,37 +1,13 @@
-import Link from 'next/link';
-import * as Q from '../../server/queries.ts';
-import { CHANNELS, matches } from '../../server/commands/intake.ts';
-import { MEMBER_ROLES, hasRole, holders, officeIds } from '../../server/identity.ts';
-import { isDate, manilaDate, shortDate, stamp } from '../../lib/time.ts';
-import { clean, reading } from '../../web/session.ts';
-import { Shell, shellData } from '../../components/Shell.tsx';
-import { ActionForm } from '../../components/ActionForm.tsx';
-import { IntakeForm } from '../../components/IntakeForm.tsx';
-export const metadata = { title: 'Intake' };
-export default async function Intake({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  const p = clean(await searchParams), v = await reading(async ctx => {
-    const a = ctx.actor, records = hasRole(a, ['records']), liaison = hasRole(a, ['liaison']), staff = Q.isStaffActor(ctx), day = isDate(p.day) && p.day <= manilaDate(ctx.now) ? p.day : manilaDate(ctx.now);
-    const services = ctx.cfg.services().filter(s => s.payload.enabled && hasRole(a, s.payload.restricted ? MEMBER_ROLES : [...MEMBER_ROLES, 'liaison', 'requester'], s.key)), pending = await Q.intakeList(ctx, 'pending');
-    const needs = (e: any) => (e.origin_kind === 'hospital' || ctx.cfg.get('service', e.service_key).liaisonReceives) && !e.received_at;
-    return { shell: await shellData(ctx), records, liaison, day, today: manilaDate(ctx.now), pending: await Promise.all(pending.map(async e => ({ ...e, type: ctx.cfg.find('letter_type', e.letter_type_key)?.payload.name, service: ctx.cfg.get('service', e.service_key).name, waits: needs(e), like: records ? await matches(ctx, e) : [] }))) as any[], settled: (await Q.intakeList(ctx, 'settled')).slice(0, 15), names: Object.fromEntries(ctx.cfg.letterTypes().map(t => [t.key, t.payload.name])),
-      log: hasRole(a, ['records', 'liaison', 'admin_head', 'manager']) ? await Q.reconcile(ctx, day) : null,
-      form: { services: await Promise.all(services.map(async s => ({ key: s.key, name: s.payload.name, restricted: s.payload.restricted, types: ctx.cfg.letterTypes(s.key).filter(t => t.payload.active && ctx.cfg.find('route', t.payload.route)).map(t => ({ value: t.key, label: t.payload.name, facts: ctx.cfg.get('route', t.payload.route).facts.filter(f => f.atIntake).map(f => ({ key: f.key, label: f.label, initial: f.initial, options: f.options })) })), people: s.payload.restricted ? (await holders(ctx, MEMBER_ROLES, s.key)).filter(h => h.id !== a.id).map(h => ({ value: h.id, label: `${h.display_name}, ${ctx.cfg.get('position', h.position_key).title}` })) : [] }))),
-        offices: (await ctx.q('select id, name from offices where active and ($1 or id = any($2::uuid[])) order by name', [staff, officeIds(a, ['requester'])])).map(o => ({ value: o.id as string, label: o.name as string })), channels: Object.entries(CHANNELS).map(([value, label]) => ({ value, label })), staff, liaison } };
-  });
-  return <Shell d={v.shell} path="/intake"><h1 style={{ fontSize: 26 }}>Intake</h1>
-    <details className="panel" open={!v.records || undefined}><summary><strong>Submit a new entry</strong></summary><div style={{ marginTop: 12 }}>{v.form.services.length ? <IntakeForm {...v.form} /> : <p className="mut">Your role cannot submit entries.</p>}</div></details>
-    <section className="panel" aria-label="Waiting to be registered"><h2>Waiting to be registered ({v.pending.length})</h2>{v.pending.length ? <ul className="plain">{v.pending.map(e => <li key={e.id} className="stack" style={{ gap: 8 }}>
-      <div><strong>{e.subject}</strong> {e.restricted && <span className="tag late">Restricted</span>}<p className="sm">{e.type}. {e.service}. From {e.origin_name}, {CHANNELS[e.channel as keyof typeof CHANNELS].toLowerCase()}.</p>{e.details && <p className="sm pre">{e.details}</p>}</div>
-      <dl className="facts"><div><dt>Original arrival</dt><dd>{e.original_arrival ? stamp(e.original_arrival) : 'Not recorded'}</dd></div><div><dt>Official receipt</dt><dd>{e.received_at ? `${stamp(e.received_at)}, ${e.receiver}` : e.waits ? 'Waiting for the Liaison' : 'Not recorded'}</dd></div><div><dt>Submitted</dt><dd>{stamp(e.submitted_at)}, {e.submitter}</dd></div></dl>
-      {e.like.length > 0 && <div className="msg warn"><p>Possible duplicates:</p><ul>{e.like.map((c: any) => <li key={c.id} className="row"><span className="grow"><Link href={`/case/${c.id}`}>{c.reference}</Link> {c.subject}, from {c.origin_name}</span><ActionForm command="intake.link" label="Link to this case" fixed={{ intakeId: e.id, caseId: c.id }} fields={[{ name: 'note', label: 'Note', type: 'text' }]} /></li>)}</ul></div>}
-      <div className="row">{v.liaison && e.waits && <ActionForm command="intake.receive" label="Record official receipt" primary fixed={{ intakeId: e.id }} fields={[{ name: 'receivedAt', label: 'Officially received', type: 'datetime', required: true }]} />}
-        {v.records && !e.waits && <ActionForm command="intake.register" label="Register" primary done="Registered as" fixed={{ intakeId: e.id }} fields={[{ name: 'checked', label: e.like.length ? 'I checked the possible duplicates. This is a new matter.' : 'I checked for duplicates. This is a new matter.', type: 'check', required: true }, ...(e.channel === 'paper' ? [{ name: 'pages', label: 'Pages received', type: 'number' as const, value: '1', required: true }] : [])]} />}
-        {v.records && <ActionForm command="intake.reject" label="Reject" danger fixed={{ intakeId: e.id }} fields={[{ name: 'note', label: 'Reason', type: 'text', required: true }]} />}</div></li>)}</ul> : <p className="mut">Nothing is waiting.</p>}</section>
-    {v.log && <section className="panel stack" aria-label="Daily reconciliation"><div className="row"><h2 className="grow">Daily reconciliation</h2><form className="row"><label htmlFor="day" style={{ margin: 0 }}>Day</label><input id="day" type="date" name="day" defaultValue={v.day} max={v.today} style={{ width: 'auto' }} /><button className="btn">Show</button></form></div>
-      <p className="sm mut">Add each line from the liaison register and the email log. A line with no matching entry shows what was never entered in TALA.</p>
-      <p className={`msg ${v.log.missing.length ? '' : 'good'}`} role="status">{v.log.missing.length ? `${v.log.missing.length} ${v.log.missing.length === 1 ? 'line has' : 'lines have'} no entry in TALA.` : 'Every line has an entry.'} {v.log.pending.length ? `${v.log.pending.length} ${v.log.pending.length === 1 ? 'entry is' : 'entries are'} still waiting to be registered.` : ''}</p>
-      <ul className="plain">{v.log.lines.map(l => <li key={l.id} className="row"><span className="grow"><strong>{l.description}</strong>, from {l.origin}<br /><small className="mut">{shortDate(l.log_date)}, {l.source === 'email_log' ? 'email log' : 'liaison register'}, added by {l.added}</small></span>{l.intake_id ? <span className="tag ok">Matched: {l.matched}</span> : <><span className="tag late">No entry</span>{v.records && <ActionForm command="intake.matchLine" label="Match" fixed={{ lineId: l.id }} fields={[{ name: 'intakeId', label: 'Entry', type: 'select', required: true, options: [...v.pending, ...v.settled].filter(e => !e.restricted).map(e => ({ value: e.id, label: `${e.reference ? `${e.reference}: ` : ''}${e.subject}` })) }]} />}</>}</li>)}</ul>
-      {(v.records || v.liaison) && <ActionForm command="intake.logLine" label="Add a log line" fields={[{ name: 'date', label: 'Date', type: 'date', required: true, value: v.day }, { name: 'source', label: 'Log', type: 'select', required: true, options: [{ value: 'liaison_register', label: 'Liaison register' }, { value: 'email_log', label: 'Email log' }] }, { name: 'description', label: 'What arrived', type: 'text', required: true, hint: 'Do not log restricted matters here.' }, { name: 'origin', label: 'From', type: 'text', required: true }]} />}</section>}
-    <section className="panel"><h2>Recently settled</h2><ul className="plain">{v.settled.map(e => <li key={e.id}><span className={`tag ${e.status === 'rejected' ? 'late' : 'ok'}`}>{({ registered: 'Registered', linked: 'Linked', rejected: 'Rejected' } as any)[e.status]}</span> {e.reference ? <Link href={`/case/${e.case_id}`}>{e.reference}</Link> : ''} {e.subject} <small className="mut">{stamp(e.settled_at)}{e.settle_note && `. ${e.settle_note}`}</small></li>)}{!v.settled.length && <li className="mut">Nothing yet.</li>}</ul></section>
-  </Shell>;
+'use client';
+
+import React from 'react';
+import { AppShell } from '@/components/shell/AppShell';
+import { CaseIntakeForm } from '@/components/forms/CaseIntakeForm';
+
+export default function IntakePage() {
+  return (
+    <AppShell>
+      <CaseIntakeForm />
+    </AppShell>
+  );
 }

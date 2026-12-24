@@ -10,6 +10,7 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsx watch src/index.ts",
+    "dev:site": "npm --prefix src/frontend run dev",
     "start": "node dist/index.js",
     "db:create": "createdb tugon_dev || true",
     "db:drop": "dropdb tugon_dev --if-exists",
