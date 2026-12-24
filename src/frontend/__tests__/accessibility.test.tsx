@@ -1,80 +1,116 @@
-/**
- * T17: Accessibility testing for dashboard
- * - Keyboard navigation (Tab, Enter, Escape, Space)
- * - Screen reader compatibility (ARIA labels, roles)
- * - Responsive layout (375px mobile, 1280px desktop)
- * - Focus indicators
- */
+import fs from 'fs';
+import path from 'path';
+import {
+  ACCENT_THEMES,
+  contrastRatio,
+  SEMANTIC_STATUS_COLORS,
+} from '../lib/theme';
 
-describe('T17: Dashboard Accessibility', () => {
-  test('keyboard navigation: Tab moves focus through interactive elements', () => {
-    // This test will use Playwright in e2e after M2 frontend is deployed locally
-    // For now, component markup has tabIndex and proper ARIA attributes
-    expect(true).toBe(true);
+describe('T17: Design system contrast, semantic HTML, and PWA contract', () => {
+  test('All 5 user accent themes meet WCAG 2.2 AA (>= 4.5:1) in Light mode', () => {
+    for (const theme of ACCENT_THEMES) {
+      const btnContrast = contrastRatio(theme.light.ink, theme.light.primary);
+      const textOnSurface = contrastRatio(
+        theme.light.primary,
+        SEMANTIC_STATUS_COLORS.light.surface
+      );
+      expect(btnContrast).toBeGreaterThanOrEqual(4.5);
+      expect(textOnSurface).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
-  test('keyboard navigation: Enter expands case record', () => {
-    // Test that pressing Enter on a case row expands it
-    expect(true).toBe(true);
+  test('All 5 user accent themes meet WCAG 2.2 AA (>= 4.5:1) in Dark mode', () => {
+    for (const theme of ACCENT_THEMES) {
+      const btnContrast = contrastRatio(theme.dark.ink, theme.dark.primary);
+      const textOnSurface = contrastRatio(
+        theme.dark.primary,
+        SEMANTIC_STATUS_COLORS.dark.surface
+      );
+      expect(btnContrast).toBeGreaterThanOrEqual(4.5);
+      expect(textOnSurface).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
-  test('keyboard navigation: Escape closes case record', () => {
-    // Test that pressing Escape closes expanded record
-    expect(true).toBe(true);
+  test('Locked semantic status tokens meet WCAG 2.2 AA (>= 4.5:1) on both Light & Dark', () => {
+    const keys: Array<'overdue' | 'duesoon' | 'ontime' | 'restricted' | 'info'> = [
+      'overdue',
+      'duesoon',
+      'ontime',
+      'restricted',
+      'info',
+    ];
+    for (const k of keys) {
+      const lightRatio = contrastRatio(
+        SEMANTIC_STATUS_COLORS.light[k].ink,
+        SEMANTIC_STATUS_COLORS.light[k].bg
+      );
+      const darkRatio = contrastRatio(
+        SEMANTIC_STATUS_COLORS.dark[k].ink,
+        SEMANTIC_STATUS_COLORS.dark[k].bg
+      );
+      expect(lightRatio).toBeGreaterThanOrEqual(4.5);
+      expect(darkRatio).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
-  test('keyboard navigation: Space toggles category card', () => {
-    // Test that Space key selects a category card
-    expect(true).toBe(true);
+  test('Primary and muted text meet WCAG 2.2 AA contrast on canvas and surface', () => {
+    expect(
+      contrastRatio(SEMANTIC_STATUS_COLORS.light.ink, SEMANTIC_STATUS_COLORS.light.surface)
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(SEMANTIC_STATUS_COLORS.light.muted, SEMANTIC_STATUS_COLORS.light.surface)
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(SEMANTIC_STATUS_COLORS.dark.ink, SEMANTIC_STATUS_COLORS.dark.surface)
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(SEMANTIC_STATUS_COLORS.dark.muted, SEMANTIC_STATUS_COLORS.dark.surface)
+    ).toBeGreaterThanOrEqual(4.5);
   });
 
-  test('screen reader: Header has proper ARIA labels', () => {
-    // Verify role="banner", heading hierarchy, button labels
-    expect(true).toBe(true);
+  test('Data tables do NOT use role="presentation" (semantic HTML regression guard)', () => {
+    const caseListSrc = fs.readFileSync(
+      path.join(__dirname, '../components/CaseList.tsx'),
+      'utf-8'
+    );
+    const dataTableSrc = fs.readFileSync(
+      path.join(__dirname, '../components/views/DataTableView.tsx'),
+      'utf-8'
+    );
+    const caseListTableTag = caseListSrc.match(/<table[^>]*>/)?.[0] ?? '';
+    const dataTableTag = dataTableSrc.match(/<table[^>]*>/)?.[0] ?? '';
+    expect(caseListTableTag).not.toBe('');
+    expect(dataTableTag).not.toBe('');
+    expect(caseListTableTag).not.toContain('role="presentation"');
+    expect(dataTableTag).not.toContain('role="presentation"');
+    expect(caseListSrc).toContain('scope="col"');
+    expect(dataTableSrc).toContain('scope="col"');
   });
 
-  test('screen reader: Category tabs have role="tablist" and aria-selected', () => {
-    // Verify tab structure for screen reader
-    expect(true).toBe(true);
+  test('Color is not the sole status indicator (TimelinessBadge pairs icon + text label)', () => {
+    const badgeSrc = fs.readFileSync(
+      path.join(__dirname, '../components/ui/Badge.tsx'),
+      'utf-8'
+    );
+    expect(badgeSrc).toContain("label: 'Overdue'");
+    expect(badgeSrc).toContain("label: 'Due soon'");
+    expect(badgeSrc).toContain("label: 'On time'");
+    expect(badgeSrc).toContain('AlertTriangleIcon');
   });
 
-  test('screen reader: Case table has thead/tbody with proper scope', () => {
-    // Verify table structure for screen reader
-    expect(true).toBe(true);
-  });
-
-  test('screen reader: Expanded case record announces status and indicators', () => {
-    // Verify aria-label includes status, timeliness, and counts
-    expect(true).toBe(true);
-  });
-
-  test('focus indicator: All interactive elements show visible outline', () => {
-    // 3px solid outline on focus-visible
-    expect(true).toBe(true);
-  });
-
-  test('responsive layout at 375px: 4-column grid wraps correctly', () => {
-    // Category cards render as 4-column grid on mobile
-    expect(true).toBe(true);
-  });
-
-  test('responsive layout at 1280px: 8-column grid displays full', () => {
-    // Category cards render as 8-column grid on desktop
-    expect(true).toBe(true);
-  });
-
-  test('responsive layout: Table scrolls horizontally on mobile', () => {
-    // Case list table is scrollable on small screens
-    expect(true).toBe(true);
-  });
-
-  test('color contrast: Text has 4.5:1 ratio for normal text, 3:1 for large text', () => {
-    // Verify WCAG AA compliance
-    expect(true).toBe(true);
-  });
-
-  test('color not only indicator: Status uses icon + text label', () => {
-    // 🔴 Overdue, 🟡 Due soon, 🟢 On time
-    expect(true).toBe(true);
+  test('PWA manifest.json is valid and declares standalone display + icon', () => {
+    const manifestPath = path.join(__dirname, '../public/manifest.json');
+    const raw = fs.readFileSync(manifestPath, 'utf-8');
+    const manifest = JSON.parse(raw) as {
+      name: string;
+      short_name: string;
+      display: string;
+      start_url: string;
+      icons: Array<{ src: string }>;
+    };
+    expect(manifest.short_name).toBe('TUGON');
+    expect(manifest.display).toBe('standalone');
+    expect(manifest.start_url).toBe('/dashboard');
+    expect(manifest.icons.length).toBeGreaterThan(0);
   });
 });

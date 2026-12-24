@@ -1,0 +1,163 @@
+{
+  "note": "Fictional accounts for the local demo only. They are created by the demo seed and never in any other mode.",
+  "password": "tugon-demo-2026",
+  "accounts": [
+    {
+      "username": "manager",
+      "name": "Anna Foster",
+      "office": "hdmp_admin",
+      "position": "manager"
+    },
+    {
+      "username": "adminhead",
+      "name": "David Wilson",
+      "office": "hdmp_admin",
+      "position": "admin_head"
+    },
+    {
+      "username": "counsel",
+      "name": "Sarah Chen",
+      "office": "legal",
+      "position": "legal_counsel"
+    },
+    {
+      "username": "researcher",
+      "name": "Michael Torres",
+      "office": "legal",
+      "position": "legal_researcher"
+    },
+    {
+      "username": "assistant",
+      "name": "Jennifer Blake",
+      "office": "legal",
+      "position": "legal_assistant"
+    },
+    {
+      "username": "records",
+      "name": "Maria Lopez",
+      "office": "legal",
+      "position": "records_officer"
+    },
+    {
+      "username": "liaison",
+      "name": "James Mitchell",
+      "office": "legal",
+      "position": "liaison_officer"
+    },
+    {
+      "username": "focal",
+      "name": "Emily Parker",
+      "office": "hr_office",
+      "position": "office_focal"
+    },
+    {
+      "username": "hospital",
+      "name": "Victoria Hayes",
+      "office": "hospital_a",
+      "position": "office_focal"
+    },
+    {
+      "username": "receiver",
+      "name": "Robert Bennett",
+      "office": "admin_office",
+      "position": "receiving_officer"
+    },
+    {
+      "username": "plo",
+      "name": "Christopher White",
+      "office": "plo",
+      "position": "receiving_officer"
+    },
+    {
+      "username": "hrreceiver",
+      "name": "Amanda Rogers",
+      "office": "hr_office",
+      "position": "receiving_officer"
+    },
+    {
+      "username": "sysadmin",
+      "name": "Kevin Stewart",
+      "office": "legal",
+      "position": "tech_admin"
+    }
+  ],
+  "signatoriesWithoutAccounts": [
+    {
+      "name": "Hon. Margaret Cooper",
+      "office": "governor_office",
+      "position": "governor"
+    },
+    {
+      "name": "Hon. Stephen Murray",
+      "office": "sp_secretariat",
+      "position": "sp_presiding"
+    },
+    {
+      "name": "Alexander Hunt",
+      "office": "admin_office",
+      "position": "admin_officer"
+    }
+  ],
+  "offices": [
+    {
+      "key": "legal",
+      "name": "Legal Services",
+      "kind": "legal",
+      "accounts": true
+    },
+    {
+      "key": "hdmp_admin",
+      "name": "HDMP Administration",
+      "kind": "internal",
+      "accounts": true
+    },
+    {
+      "key": "admin_office",
+      "name": "Provincial Admin Office",
+      "kind": "internal",
+      "accounts": true
+    },
+    {
+      "key": "plo",
+      "name": "Provincial Legal Office (PLO)",
+      "kind": "internal",
+      "accounts": true
+    },
+    {
+      "key": "hr_office",
+      "name": "Human Resources Office",
+      "kind": "internal",
+      "accounts": true
+    },
+    {
+      "key": "governor_office",
+      "name": "Governor's Office",
+      "kind": "external",
+      "accounts": false
+    },
+    {
+      "key": "sp_secretariat",
+      "name": "SP Secretariat",
+      "kind": "external",
+      "accounts": false
+    },
+    {
+      "key": "hospital_a",
+      "name": "Isla Verde Sample Hospital",
+      "kind": "hospital",
+      "accounts": true
+    },
+    {
+      "key": "hospital_b",
+      "name": "Bahia Azul Sample Hospital",
+      "kind": "hospital",
+      "accounts": false
+    },
+    {
+      "key": "outside",
+      "name": "Outside addressee",
+      "kind": "addressee",
+      "accounts": false
+    }
+  ]
+}

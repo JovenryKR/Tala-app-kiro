@@ -1,4 +1,9 @@
+'use client';
+
 import React from 'react';
+import { WORKFLOW_STEPS } from '@/lib/mockData';
+import { CaseItem, WorkflowStepCode } from '@/lib/types';
+import { AlertTriangleIcon } from './ui/Icons';
 
 export interface Step {
   id: string;
@@ -10,75 +15,139 @@ export interface Step {
 }
 
 interface ProcessLaneProps {
-  steps: Step[];
-  categoryName: string;
+  steps?: Step[];
+  cases?: CaseItem[];
+  categoryName?: string;
+  activeStepFilter?: WorkflowStepCode | 'ALL';
+  onStepSelect?: (stepCode: WorkflowStepCode | 'ALL') => void;
 }
 
 /**
- * Horizontal process lane showing workflow steps
- * Each step shows open/overdue counts and highlights bottleneck (most overdue)
- * Responsive: scrolls horizontally on mobile
+ * Accessible horizontal process lane showing workflow stages and bottlenecks.
+ * Supports both legacy `steps` prop and live `cases` aggregation.
  */
-export default function ProcessLane({ steps, categoryName }: ProcessLaneProps): JSX.Element {
-  const maxOverdue = Math.max(...steps.map((s) => s.overdueCount), 0);
-  const bottleneck = steps.find((s) => s.overdueCount === maxOverdue && maxOverdue > 0);
+export default function ProcessLane({
+  steps,
+  cases,
+  categoryName = 'Workflow',
+  activeStepFilter = 'ALL',
+  onStepSelect,
+}: ProcessLaneProps) {
+  const computedSteps: Step[] =
+    steps ??
+    WORKFLOW_STEPS.map((s) => {
+      const matching = (cases || []).filter((c) => c.currentStepCode === s.code);
+      const open = matching.filter((c) => c.status === 'open' || c.status === 'escalated');
+      const overdue = open.filter((c) => c.timeliness === 'overdue');
+      return {
+        id: s.code,
+        name: s.shortLabel,
+        role: s.actingRole,
+        targetDays: s.targetDays,
+        openCount: open.length,
+        overdueCount: overdue.length,
+      };
+    });
+
+  const maxOverdue = Math.max(...computedSteps.map((s) => s.overdueCount), 0);
+  const bottleneck = computedSteps.find(
+    (s) => s.overdueCount === maxOverdue && maxOverdue > 0
+  );
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-4 overflow-hidden">
-      <h2 className="text-sm font-semibold text-gray-700 mb-3">
-        {categoryName} - Process Steps
-      </h2>
-
-      {/* Steps container - horizontal scroll on mobile */}
-      <div className="overflow-x-auto scrollbar-hide">
-        <div className="flex gap-2 md:gap-0 pb-2">
-          {steps.map((step, index) => (
-            <div
-              key={step.id}
-              className={`
-                flex-1 min-w-max md:min-w-0 p-3 border-l-4
-                ${index === 0 ? 'rounded-l-lg' : ''}
-                ${index === steps.length - 1 ? 'rounded-r-lg' : ''}
-                ${step === bottleneck ? 'border-status-red bg-red-50' : 'border-gray-300 bg-gray-50 hover:bg-gray-100'}
-                transition-colors
-              `}
-              role="region"
-              aria-label={`Step: ${step.name}, Role: ${step.role}, Open: ${step.openCount}, Overdue: ${step.overdueCount}`}
+    <section
+      aria-label={`${categoryName} process steps`}
+      className="bg-surface border border-line rounded-card shadow-subtle overflow-hidden"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-line">
+        <div className="flex items-center gap-2">
+          <h2 className="text-xs font-semibold text-ink">{categoryName} process lane</h2>
+          {activeStepFilter !== 'ALL' && onStepSelect && (
+            <button
+              type="button"
+              onClick={() => onStepSelect('ALL')}
+              className="text-2xs font-medium text-accent hover:underline"
             >
-              {/* Step heading */}
-              <div className="text-xs font-bold text-gray-900 leading-tight mb-2">
-                {step.name}
-              </div>
-
-              {/* Role */}
-              <div className="text-xs text-gray-600 font-medium mb-2">{step.role}</div>
-
-              {/* Open count */}
-              <div className="text-lg font-black text-gray-900 mb-1">{step.openCount}</div>
-
-              {/* Target */}
-              <div className="text-xs text-gray-500 mb-2">{step.targetDays}d target</div>
-
-              {/* Overdue indicator */}
-              {step.overdueCount > 0 && (
-                <div className="text-xs font-bold text-status-red bg-red-100 px-2 py-1 rounded">
-                  {step.overdueCount} 🔴 overdue
-                </div>
-              )}
-            </div>
-          ))}
+              Clear step filter
+            </button>
+          )}
         </div>
-      </div>
-
-      {/* Legend */}
-      <div className="text-xs text-gray-500 mt-3 pt-3 border-t border-gray-200">
-        {bottleneck && (
-          <div>
-            <span className="font-semibold">Bottleneck:</span> {bottleneck.name} has{' '}
-            <strong className="text-status-red">{bottleneck.overdueCount}</strong> overdue cases
+        {bottleneck ? (
+          <div className="inline-flex items-center gap-1.5 text-2xs font-medium text-status-red bg-status-red-bg border border-status-red-border px-2 py-0.5 rounded-full">
+            <AlertTriangleIcon className="w-3 h-3 shrink-0" />
+            <span>
+              Bottleneck: {bottleneck.name} ({bottleneck.overdueCount} overdue)
+            </span>
           </div>
+        ) : (
+          <span className="text-2xs text-ink-muted">No overdue bottlenecks</span>
         )}
       </div>
-    </div>
+
+      <div className="overflow-x-auto">
+        <div className="grid grid-flow-col auto-cols-[minmax(150px,1fr)] divide-x divide-line">
+          {computedSteps.map((step) => {
+            const isBottleneck = step === bottleneck;
+            const isSelected = activeStepFilter === step.id;
+            const interactive = Boolean(onStepSelect);
+            const inner = (
+              <div className="w-full text-left">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-ink truncate">{step.name}</span>
+                  <span className="text-2xs text-ink-muted tabular-nums shrink-0">
+                    {step.targetDays}d
+                  </span>
+                </div>
+                <div className="text-2xs text-ink-muted truncate mt-0.5">{step.role}</div>
+                <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                  <span className="text-lg font-semibold text-ink tabular-nums">
+                    {step.openCount}
+                  </span>
+                  {step.overdueCount > 0 ? (
+                    <span className="text-2xs font-medium text-status-red tabular-nums">
+                      {step.overdueCount} overdue
+                    </span>
+                  ) : (
+                    <span className="text-2xs text-ink-muted">open</span>
+                  )}
+                </div>
+              </div>
+            );
+
+            const classes = `p-3.5 transition-colors border-t-2 ${
+              isSelected
+                ? 'bg-accent-soft/50 border-t-accent'
+                : isBottleneck
+                  ? 'bg-status-red-bg/45 border-t-status-red hover:bg-status-red-bg/70'
+                  : 'bg-surface border-t-transparent hover:bg-subtle/60'
+            }`;
+
+            if (interactive && onStepSelect) {
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() =>
+                    onStepSelect(
+                      isSelected ? 'ALL' : (step.id as WorkflowStepCode)
+                    )
+                  }
+                  aria-pressed={isSelected}
+                  className={classes}
+                >
+                  {inner}
+                </button>
+              );
+            }
+
+            return (
+              <div key={step.id} className={classes}>
+                {inner}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
   );
 }

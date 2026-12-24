@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { generateToken } from '@/modules/identity/jwt';
-import { getUserByUsername, getActivRoleGrants } from '@/modules/identity/repository';
+import { authenticate } from '@/modules/identity/middleware';
+import { getUserByUsername, getUserById, getActivRoleGrants } from '@/modules/identity/repository';
 import { AuthenticationError, ValidationError, APIResponse } from '@/types/index';
 import { logger } from '@/utils/logger';
 import bcrypt from 'bcryptjs';
@@ -107,6 +108,53 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
           code: 'INTERNAL_ERROR',
           message: 'Login failed',
         },
+        timestamp: new Date(),
+      });
+    }
+  }
+});
+
+/**
+ * GET /auth/me
+ * Return authenticated user profile, office, and active roles
+ */
+router.get('/me', authenticate, async (req: Request, res: Response): Promise<void> => {
+  try {
+    if (!req.auth) {
+      throw new AuthenticationError('Not authenticated');
+    }
+
+    const user = await getUserById(req.auth.userId);
+    if (!user) {
+      throw new AuthenticationError('User not found');
+    }
+
+    const response: APIResponse = {
+      status: 'success',
+      data: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        fullName: user.fullName,
+        officeId: user.officeId,
+        roles: req.auth.roles,
+      },
+      timestamp: new Date(),
+    };
+
+    res.json(response);
+  } catch (error) {
+    logger.error('Auth me error', { error });
+    if (error instanceof AuthenticationError) {
+      res.status(error.statusCode).json({
+        status: 'error',
+        error: { code: error.code, message: error.message },
+        timestamp: new Date(),
+      });
+    } else {
+      res.status(500).json({
+        status: 'error',
+        error: { code: 'INTERNAL_ERROR', message: 'Failed to load profile' },
         timestamp: new Date(),
       });
     }

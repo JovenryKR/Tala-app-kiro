@@ -1,23 +1,26 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-
-interface LetterTemplate {
-  id: string;
-  code: string;
-  name: string;
-  category_code: string;
-}
+import React, { useEffect, useState } from 'react';
+import { LETTER_TEMPLATES, OFFICES } from '@/lib/mockData';
+import { composeLetterViaApi, fetchTemplatesFromApi } from '@/lib/api';
+import { useTugonStore } from '@/lib/store';
+import { CategoryCode, LetterTemplateMeta } from '@/lib/types';
+import { Modal } from './ui/Modal';
+import { Button } from './ui/Button';
+import { AlertTriangleIcon, PrinterIcon, QrCodeIcon } from './ui/Icons';
 
 interface LetterComposerProps {
   caseId: string;
   categoryCode: string;
   caseReference: string;
   onClose: () => void;
-  onSuccess: (letter: any) => void;
+  onSuccess: (letter: unknown) => void;
 }
 
+/**
+ * Accessible Letter & Official Correspondence Composer
+ * Supports A4 and Legal (8.5×13") paper previews, QR notice, and version tracking (T05).
+ */
 export default function LetterComposer({
   caseId,
   categoryCode,
@@ -25,170 +28,326 @@ export default function LetterComposer({
   onClose,
   onSuccess,
 }: LetterComposerProps) {
-  const [templates, setTemplates] = useState<LetterTemplate[]>([]);
-  const [selectedTemplate, setSelectedTemplate] = useState<string>('');
-  const [customMessage, setCustomMessage] = useState('');
-  const [recipientOffices, setRecipientOffices] = useState<string[]>([]);
+  const session = useTugonStore((s) => s.session);
+  const saveLetterVersion = useTugonStore((s) => s.saveLetterVersion);
+  const pushToast = useTugonStore((s) => s.pushToast);
+
+  const [templates, setTemplates] = useState<LetterTemplateMeta[]>(() =>
+    LETTER_TEMPLATES.filter((t) => t.categoryCode === categoryCode || categoryCode === 'ALL')
+  );
+  const [selectedCode, setSelectedCode] = useState<string>('');
+  const [customBody, setCustomBody] = useState('');
+  const [changeNote, setChangeNote] = useState('');
+  const [paperSize, setPaperSize] = useState<'A4' | 'Long'>('A4');
+  const [recipientOfficeIds, setRecipientOfficeIds] = useState<string[]>([OFFICES[1].id]);
+  const [showPreview, setShowPreview] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Load templates on mount
   useEffect(() => {
-    const loadTemplates = async () => {
-      try {
-        const response = await axios.get(`/templates?categoryCode=${categoryCode}`);
-        setTemplates(response.data.data || []);
-        if (response.data.data && response.data.data.length > 0) {
-          setSelectedTemplate(response.data.data[0].code);
-        }
-      } catch (err) {
-        setError('Failed to load templates');
-      }
+    let active = true;
+    const localMatches = LETTER_TEMPLATES.filter((t) => t.categoryCode === categoryCode);
+    const fallback = localMatches.length > 0 ? localMatches : LETTER_TEMPLATES;
+
+    if (session && !session.isDemoMode) {
+      fetchTemplatesFromApi(categoryCode)
+        .then((remote) => {
+          if (!active) return;
+          if (Array.isArray(remote) && remote.length > 0) {
+            const mapped: LetterTemplateMeta[] = remote.map((r) => ({
+              code: r.code,
+              name: r.name,
+              categoryCode: (r.category_code || categoryCode) as CategoryCode,
+              paperDefault: 'A4',
+              bodyTemplate: r.body_template || '',
+            }));
+            setTemplates(mapped);
+            setSelectedCode(mapped[0].code);
+            setCustomBody(
+              mapped[0].bodyTemplate
+                .replace(/\{\{case_reference\}\}/g, caseReference)
+                .replace(/\{\{date\}\}/g, new Date().toLocaleDateString('en-PH'))
+            );
+            return;
+          }
+          setTemplates(fallback);
+          setSelectedCode(fallback[0].code);
+          setCustomBody(
+            fallback[0].bodyTemplate
+              .replace(/\{\{case_reference\}\}/g, caseReference)
+              .replace(/\{\{date\}\}/g, new Date().toLocaleDateString('en-PH'))
+          );
+        })
+        .catch(() => {
+          if (!active) return;
+          setTemplates(fallback);
+          setSelectedCode(fallback[0].code);
+          setCustomBody(
+            fallback[0].bodyTemplate
+              .replace(/\{\{case_reference\}\}/g, caseReference)
+              .replace(/\{\{date\}\}/g, new Date().toLocaleDateString('en-PH'))
+          );
+        });
+    } else {
+      setTemplates(fallback);
+      setSelectedCode(fallback[0].code);
+      setPaperSize(fallback[0].paperDefault);
+      setCustomBody(
+        fallback[0].bodyTemplate
+          .replace(/\{\{case_reference\}\}/g, caseReference)
+          .replace(/\{\{date\}\}/g, new Date().toLocaleDateString('en-PH'))
+      );
+    }
+
+    return () => {
+      active = false;
     };
+  }, [categoryCode, caseReference, session]);
 
-    loadTemplates();
-  }, [categoryCode]);
+  const handleTemplateChange = (code: string) => {
+    setSelectedCode(code);
+    const tpl = templates.find((t) => t.code === code);
+    if (tpl) {
+      setPaperSize(tpl.paperDefault);
+      setCustomBody(
+        tpl.bodyTemplate
+          .replace(/\{\{case_reference\}\}/g, caseReference)
+          .replace(/\{\{date\}\}/g, new Date().toLocaleDateString('en-PH'))
+      );
+    }
+  };
 
-  const handleCompose = async () => {
-    if (!selectedTemplate || recipientOffices.length === 0) {
-      setError('Please select a template and at least one recipient office');
+  const toggleOffice = (id: string) => {
+    setRecipientOfficeIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleSave = async () => {
+    if (!selectedCode) {
+      setError('Select a letter template.');
+      return;
+    }
+    if (!customBody.trim()) {
+      setError('Letter body cannot be empty (Decision D04 count definition).');
+      return;
+    }
+    if (recipientOfficeIds.length === 0) {
+      setError('Select at least one recipient office.');
       return;
     }
 
     setLoading(true);
     setError('');
 
-    try {
-      const response = await axios.post('/letters', {
-        caseId,
-        templateCode: selectedTemplate,
-        customMessage: customMessage || undefined,
-        recipientOfficeIds: recipientOffices,
-      });
+    const chosenTemplate = templates.find((t) => t.code === selectedCode);
 
-      onSuccess(response.data.data);
+    try {
+      if (session && !session.isDemoMode) {
+        const result = await composeLetterViaApi({
+          caseId,
+          templateCode: selectedCode,
+          customMessage: customBody,
+          recipientOfficeIds,
+        });
+        onSuccess(result);
+        pushToast({
+          tone: 'success',
+          title: 'Letter saved to server',
+          description: `Generated PDF version for ${caseReference}.`,
+        });
+      } else {
+        saveLetterVersion(caseId, {
+          documentId: `LSR-${caseReference.slice(3)}`,
+          title: chosenTemplate?.name || 'Official Correspondence',
+          letterType: chosenTemplate?.name || selectedCode,
+          status: 'awaiting_clearance',
+          authorId: session?.user.id || 'user-researcher',
+          authorName: session?.user.fullName || 'Drafter',
+          paperSize,
+          body: customBody,
+          changeNote: changeNote.trim() || 'Saved via Letter Composer — awaiting fresh clearance.',
+        });
+        onSuccess({ caseId, templateCode: selectedCode, status: 'awaiting_clearance' });
+      }
       onClose();
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to compose letter');
+    } catch {
+      setError('Failed to save letter. Verify server connectivity or retry.');
     } finally {
       setLoading(false);
     }
   };
 
-  const toggleRecipient = (officeId: string) => {
-    setRecipientOffices((prev) =>
-      prev.includes(officeId) ? prev.filter((id) => id !== officeId) : [...prev, officeId]
-    );
-  };
-
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        {/* Header */}
-        <div className="sticky top-0 bg-gradient-to-r from-white to-pink-50 border-b border-pink-200 p-6">
-          <div className="flex justify-between items-center">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900">Compose Letter</h2>
-              <p className="text-sm text-gray-600 mt-1">Case: {caseReference}</p>
-            </div>
-            <button
-              onClick={onClose}
-              className="text-gray-500 hover:text-gray-700 text-2xl"
-              aria-label="Close"
-            >
-              ×
-            </button>
-          </div>
-        </div>
-
-        {/* Body */}
-        <div className="p-6 space-y-6">
-          {error && (
-            <div className="bg-red-50 border border-red-200 rounded p-4">
-              <p className="text-sm text-red-800">{error}</p>
-            </div>
-          )}
-
-          {/* Template Selection */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Letter Template *
-            </label>
-            <select
-              value={selectedTemplate}
-              onChange={(e) => setSelectedTemplate(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-tugon-rose"
-              disabled={loading}
-            >
-              <option value="">Select template...</option>
-              {templates.map((t) => (
-                <option key={t.id} value={t.code}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Custom Message */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              Custom Message (optional)
-            </label>
-            <textarea
-              value={customMessage}
-              onChange={(e) => setCustomMessage(e.target.value)}
-              placeholder="Add any additional message to include in the letter..."
-              rows={4}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-tugon-rose"
-              disabled={loading}
-            />
-          </div>
-
-          {/* Recipients */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-3">
-              Recipient Offices * (at least one required)
-            </label>
-            <div className="space-y-2 bg-gray-50 p-4 rounded-lg">
-              {/* Mock office list - in real app would fetch from API */}
-              {[
-                { id: 'office-1', name: 'HDMP Legal Division' },
-                { id: 'office-2', name: 'HDMP Administrative' },
-                { id: 'office-3', name: 'Provincial Government Archives' },
-              ].map((office) => (
-                <label key={office.id} className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={recipientOffices.includes(office.id)}
-                    onChange={() => toggleRecipient(office.id)}
-                    className="w-4 h-4 rounded border-gray-300"
-                    disabled={loading}
-                  />
-                  <span className="text-sm text-gray-700">{office.name}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="sticky bottom-0 bg-gray-50 border-t border-gray-200 px-6 py-4 flex gap-3 justify-end">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 font-medium hover:bg-gray-100"
-            disabled={loading}
+    <Modal
+      open
+      onClose={onClose}
+      title="Compose Official Letter"
+      subtitle={`Matter ${caseReference} · Saving a new version supersedes prior clearance (T05)`}
+      maxWidth="2xl"
+      footer={
+        <>
+          <Button
+            variant="ghost"
+            leftIcon={<PrinterIcon className="w-3.5 h-3.5" />}
+            onClick={() => setShowPreview((v) => !v)}
           >
+            {showPreview ? 'Edit draft' : 'Preview print layout'}
+          </Button>
+          <Button variant="secondary" onClick={onClose} disabled={loading}>
             Cancel
-          </button>
-          <button
-            onClick={handleCompose}
-            className="px-6 py-2 rounded-lg bg-tugon-rose text-white font-medium hover:bg-rose-700 disabled:opacity-50"
-            disabled={loading || !selectedTemplate || recipientOffices.length === 0}
+          </Button>
+          <Button
+            variant="primary"
+            onClick={handleSave}
+            loading={loading}
+            disabled={!selectedCode || recipientOfficeIds.length === 0}
           >
-            {loading ? 'Composing...' : 'Compose & Send'}
-          </button>
-        </div>
+            Save version & route for clearance
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 p-3 rounded-control border border-status-red-border bg-status-red-bg text-xs text-status-red"
+          >
+            <AlertTriangleIcon className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {!showPreview ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
+                <label htmlFor="composer-template" className="block text-xs font-medium text-ink mb-1.5">
+                  Template
+                </label>
+                <select
+                  id="composer-template"
+                  value={selectedCode}
+                  onChange={(e) => handleTemplateChange(e.target.value)}
+                  className="w-full h-9 px-3 rounded-control border border-line-strong bg-surface text-xs text-ink focus:border-accent focus:outline-none"
+                >
+                  {templates.map((t) => (
+                    <option key={t.code} value={t.code}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="composer-paper" className="block text-xs font-medium text-ink mb-1.5">
+                  Paper format (D03)
+                </label>
+                <select
+                  id="composer-paper"
+                  value={paperSize}
+                  onChange={(e) => setPaperSize(e.target.value as 'A4' | 'Long')}
+                  className="w-full h-9 px-3 rounded-control border border-line-strong bg-surface text-xs text-ink focus:border-accent focus:outline-none"
+                >
+                  <option value="A4">A4 (210 × 297 mm)</option>
+                  <option value="Long">Long (8.5 × 13 in)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="composer-body" className="block text-xs font-medium text-ink mb-1.5">
+                Correspondence body
+              </label>
+              <textarea
+                id="composer-body"
+                rows={8}
+                value={customBody}
+                onChange={(e) => setCustomBody(e.target.value)}
+                className="w-full p-3 rounded-control border border-line-strong bg-surface text-xs text-ink font-sans leading-relaxed focus:border-accent focus:outline-none"
+              />
+              <p className="text-2xs text-ink-muted mt-1">
+                Notice: Electronic review is not a legally valid digital signature until approved institutional signing controls are active.
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="composer-note" className="block text-xs font-medium text-ink mb-1.5">
+                Revision note (optional)
+              </label>
+              <input
+                id="composer-note"
+                type="text"
+                value={changeNote}
+                onChange={(e) => setChangeNote(e.target.value)}
+                placeholder="e.g. Updated citations per supervisor feedback"
+                className="w-full h-9 px-3 rounded-control border border-line-strong bg-surface text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <span className="block text-xs font-medium text-ink mb-2">
+                Recipient offices (at least one required)
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {OFFICES.map((office) => (
+                  <label
+                    key={office.id}
+                    className="flex items-center gap-2.5 p-2.5 rounded-control border border-line bg-subtle/40 text-xs text-ink-secondary cursor-pointer hover:bg-subtle"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={recipientOfficeIds.includes(office.id)}
+                      onChange={() => toggleOffice(office.id)}
+                      className="rounded accent-[var(--accent-primary)]"
+                    />
+                    <span>{office.name}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="border border-line-strong bg-white text-black rounded-card p-8 space-y-6 shadow-subtle print-surface">
+            <div className="border-b-2 border-black pb-3 flex items-start justify-between">
+              <div>
+                <div className="text-xs font-semibold tracking-wide">
+                  HDMP LEGAL SERVICES
+                </div>
+                <div className="text-[11px] text-gray-600">
+                  Official Draft Specimen ({paperSize}) — Not yet signed
+                </div>
+              </div>
+              <div className="text-right text-[11px] font-mono tabular-nums">
+                <div>{caseReference}</div>
+                <div>{new Date().toLocaleDateString('en-PH')}</div>
+              </div>
+            </div>
+
+            <div className="whitespace-pre-wrap text-xs leading-relaxed min-h-[200px]">
+              {customBody}
+            </div>
+
+            <div className="pt-6 border-t border-gray-300 flex items-end justify-between text-[10px] text-gray-600">
+              <div className="flex items-center gap-2">
+                <div className="w-12 h-12 border border-gray-400 flex items-center justify-center">
+                  <QrCodeIcon className="w-7 h-7 text-gray-700" />
+                </div>
+                <div>
+                  <div className="font-mono font-semibold text-black">
+                    letter://{caseReference}
+                  </div>
+                  <div>Custody tracking QR placeholder</div>
+                </div>
+              </div>
+              <div className="text-right">
+                <div>Prepared by: {session?.user.fullName}</div>
+                <div>Status: Awaiting clearance (unsigned draft)</div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }

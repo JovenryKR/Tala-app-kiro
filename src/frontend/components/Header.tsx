@@ -10,60 +10,48 @@ interface HeaderProps {
   onLogout: () => void;
 }
 
+/**
+ * Legacy-compatible Header component upgraded to TUGON semantic tokens.
+ */
 export default function Header({ user, asOfDate, onLogout }: HeaderProps): JSX.Element {
   return (
     <header
-      className="bg-gradient-to-r from-white to-pink-50 border-b-2 border-pink-200 sticky top-0 z-50"
+      className="bg-surface border-b border-line sticky top-0 z-40"
       role="banner"
     >
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          {/* Brand */}
-          <div className="border-l-4 border-tugon-rose pl-4">
-            <h1 className="text-3xl md:text-4xl font-black text-gray-900 tracking-tight">
-              TUGON
-            </h1>
-            <p className="text-sm md:text-base font-semibold text-gray-600 mt-1">
+      <div className="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="w-8 h-8 rounded-md bg-accent text-accent-ink font-bold flex items-center justify-center">
+            T
+          </span>
+          <div>
+            <h1 className="text-base font-semibold text-ink leading-none">TUGON</h1>
+            <p className="text-2xs text-ink-muted mt-0.5">
               Legal Services Monitoring Dashboard
             </p>
           </div>
+        </div>
 
-          {/* Controls */}
-          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-            {/* As of date selector */}
-            <div className="bg-white rounded-lg px-4 py-2 shadow-sm border border-gray-200">
-              <label htmlFor="as-of-date" className="block text-xs font-medium text-gray-600 mb-1">
-                As of
-              </label>
-              <input
-                id="as-of-date"
-                type="date"
-                defaultValue={asOfDate.toISOString().split('T')[0]}
-                className="text-sm font-semibold text-gray-900 border-0 focus:ring-2 focus:ring-tugon-rose"
-                aria-label="View cases as of this date"
-              />
-            </div>
-
-            {/* User menu */}
-            <div className="bg-white rounded-lg px-4 py-2 shadow-sm border border-gray-200">
-              <div className="text-xs font-medium text-gray-600">
-                {user.fullName}
-                <span className="block text-gray-500">{user.office}</span>
-              </div>
-              <div className="text-xs font-semibold text-tugon-rose mt-1">
-                {user.roles.join(', ')}
-              </div>
-            </div>
-
-            {/* Logout button */}
-            <button
-              onClick={onLogout}
-              className="px-4 py-2 bg-tugon-rose text-white rounded-lg font-semibold hover:opacity-90 transition-opacity"
-              aria-label="Sign out"
-            >
-              Sign out
-            </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="as-of-date" className="sr-only">
+            View cases as of date
+          </label>
+          <input
+            id="as-of-date"
+            type="date"
+            defaultValue={asOfDate.toISOString().split('T')[0]}
+            className="h-9 px-2.5 rounded-control border border-line bg-subtle/40 text-xs text-ink tabular-nums"
+          />
+          <div className="text-xs text-ink-secondary px-2">
+            <span className="font-medium text-ink">{user.fullName}</span> · {user.roles.join(', ')}
           </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="h-9 px-3 rounded-control bg-accent text-accent-ink text-xs font-medium hover:bg-accent-hover transition-colors"
+          >
+            Sign out
+          </button>
         </div>
       </div>
     </header>

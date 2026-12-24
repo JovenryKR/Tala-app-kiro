@@ -1,0 +1,8 @@
+# Product Benchmark Matrix (Phase B)
+
+| Source Product | Adopted Pattern | TUGON Government Adaptation | Intended Users | Benefits | Limitations & Guardrails |
+|---|---|---|---|---|---|
+| **Jira Service Management** | Request intake, queues, triage, SLAs, internal vs requester notes, approval gates | Adapted to W1–W7 government legal categories, control numbers (`LS-YYYY-NNNN`), and PH holiday working-day targets | Records, Manager, Admin Head, Legal | Predictable accountability & clear escalation | ITIL jargon replaced with Philippine legal/administrative terminology |
+| **Asana** | Focused My Work, clear ownership, subtasks, contextual detail drawer | Separated formal institutional assignments from personal checklists; preserved list context in `CaseDetailDrawer` | All operational staff | Reduces cognitive load for daily execution | Personal checklists cannot override formal approval gates |
+| **ClickUp** | Multi-view queues (Table, Board, Calendar, Workload), saved views, column toggles, bulk actions | All views share one Zustand/API source of truth; Kanban enforces server-style role checks on move | Supervisors, Manager, Researchers | Flexible oversight without duplicate data | Drag-and-drop never bypasses T13/N4/N1 rules; keyboard dropdown alternative provided |
+| **Apple HIG** | Visual clarity, restraint, predictable nav, adaptive layout, reduced motion, hairline separation | Quiet canvas/surface contrast, tabular numerals, 5 AA-verified accent presets, zero decorative card clutter | Every user | Calm, legible workspace for long document sessions | Original TUGON identity maintained; no proprietary assets copied |

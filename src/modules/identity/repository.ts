@@ -92,6 +92,7 @@ function mapUserRow(row: Record<string, unknown>): User {
     email: row.email as string,
     fullName: row.full_name as string,
     officeId: row.office_id as string,
+    passwordHash: (row.password_hash as string) || undefined,
     deactivatedAt: row.deactivated_at ? new Date(row.deactivated_at as string) : null,
     createdAt: new Date(row.created_at as string),
     updatedAt: new Date(row.updated_at as string),

@@ -345,3 +345,18 @@ Will implement:
 - Security audit (penetration testing, auth review)
 - Deployment package for production
 - Final acceptance testing
+
+---
+
+## TALA Frontend Redesign Checkpoint (25 December 2026)
+
+- [x] Audited existing frontend & backend compatibility (found and fixed missing `tsconfig.node.json` ref, `req.auth` vs `req.user`, `passwordHash` mapping, and `roles.code` join in workflow transitions)
+- [x] Added permission-filtered `GET /auth/me`, `GET /cases`, `GET /cases/dashboard/summary`, and `GET /dashboard/summary`
+- [x] Built Apple-HIG-inspired semantic design system (`globals.css`, `lib/theme.ts`, 5 WCAG-AA-verified accent themes, Light/Dark, Comfortable/Compact density, locked semantic status tokens, reduced motion)
+- [x] Built unified `AppShell`, collapsible `Sidebar`, `TopBar`, role context switcher, `⌘K` `CommandPalette`, `NotificationDrawer`, `PreferencesModal`, `HelpModal`, and PWA `manifest.json`
+- [x] Implemented 9 role-based workspaces (`Executive`, `Supervision`, `LegalOperations`, `Records`, `Liaison` with Ruling 3.1 W6 masking, `PersonnelMyWork`, `ReviewApproval`, `Admin`, and provisional `RequesterPortal`)
+- [x] Implemented unified `CaseWorkbench`, upgraded `ProcessLane`, `LetterComposer`, `CaseIntakeForm`, and single-source-of-truth multi-view queues (`Table`, `Board`, `Calendar`, `Workload`)
+- [x] Replaced dummy accessibility tests with 20 real automated Jest assertions (`permissions.test.ts`, `workflows.test.ts`, `accessibility.test.tsx`) — **20/20 PASS**
+- [x] Verified `npm run type-check && npm run build && npm run test:unit` (backend 4/4 PASS) and `cd src/frontend && npm run type-check && npm run lint && npm run build` (0 errors, 0 warnings, 15/15 pages, 87.3 kB shared First Load JS)
+- [x] Authored 21-document engineering & audit suite under [`docs/frontend/`](frontend/FRONTEND_MASTER_BLUEPRINT.md)
+- [ ] Manual screen-reader / mobile device UAT and live PostgreSQL integration run (not deployed)

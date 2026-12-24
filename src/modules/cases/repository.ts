@@ -53,6 +53,107 @@ export async function createCase(
 }
 
 /**
+ * List cases filtered strictly by office scope and W6 membership
+ * Ruling 3.1: Liaison never sees W6 cases or counts
+ * Tech Admin never sees confidential case content
+ */
+export async function listVisibleCases(
+  officeId: string,
+  userId: string,
+  roles: string[],
+  filters?: { categoryCode?: string; status?: string; search?: string }
+): Promise<CaseRecord[]> {
+  const isLiaisonOnly =
+    roles.length > 0 && roles.every((role) => role === 'liaison');
+  const isTechAdminOnly =
+    roles.length > 0 && roles.every((role) => role === 'tech_admin');
+
+  if (isTechAdminOnly) {
+    return [];
+  }
+
+  const conditions: string[] = ['c.office_id = $1'];
+  const params: unknown[] = [officeId];
+  let paramIdx = 2;
+
+  if (isLiaisonOnly) {
+    conditions.push(`c.category_code <> 'W6'`);
+  } else {
+    conditions.push(
+      `(c.category_code <> 'W6' OR EXISTS (
+        SELECT 1 FROM case_memberships cm
+        WHERE cm.case_id = c.id AND cm.user_id = $${paramIdx} AND cm.removed_at IS NULL
+      ))`
+    );
+    params.push(userId);
+    paramIdx += 1;
+  }
+
+  if (filters?.categoryCode) {
+    conditions.push(`c.category_code = $${paramIdx}`);
+    params.push(filters.categoryCode);
+    paramIdx += 1;
+  }
+
+  if (filters?.status) {
+    conditions.push(`c.status = $${paramIdx}`);
+    params.push(filters.status);
+    paramIdx += 1;
+  }
+
+  if (filters?.search) {
+    conditions.push(
+      `(c.reference ILIKE $${paramIdx} OR COALESCE(c.metadata->>'subject', '') ILIKE $${paramIdx})`
+    );
+    params.push(`%${filters.search}%`);
+    paramIdx += 1;
+  }
+
+  const result = await query(
+    `SELECT c.* FROM cases c
+     WHERE ${conditions.join(' AND ')}
+     ORDER BY c.created_at DESC`,
+    params
+  );
+
+  return result.rows.map((row) => mapCaseRow(row));
+}
+
+/**
+ * Permission-filtered dashboard category summary
+ */
+export async function getVisibleDashboardSummary(
+  officeId: string,
+  userId: string,
+  roles: string[]
+): Promise<Array<{ categoryCode: string; openCount: number; overdueCount: number; totalCount: number }>> {
+  const cases = await listVisibleCases(officeId, userId, roles);
+  const now = new Date();
+  const buckets = new Map<string, { openCount: number; overdueCount: number; totalCount: number }>();
+
+  for (const item of cases) {
+    const current = buckets.get(item.categoryCode) || {
+      openCount: 0,
+      overdueCount: 0,
+      totalCount: 0,
+    };
+    current.totalCount += 1;
+    if (item.status === 'open' || item.status === 'escalated') {
+      current.openCount += 1;
+      if (item.dueDateTarget && item.dueDateTarget < now) {
+        current.overdueCount += 1;
+      }
+    }
+    buckets.set(item.categoryCode, current);
+  }
+
+  return Array.from(buckets.entries()).map(([categoryCode, counts]) => ({
+    categoryCode,
+    ...counts,
+  }));
+}
+
+/**
  * Get case by ID
  */
 export async function getCaseById(caseId: string): Promise<CaseRecord | null> {

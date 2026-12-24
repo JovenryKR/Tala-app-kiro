@@ -1,0 +1,56 @@
+// Fictional cases, created with the real commands at past dates so that their history is genuine.
+import { Play } from './play.ts';
+import { addDays, isWorkday, manilaDate, startOfDay } from '../src/lib/time.ts';
+import { asSystem, type Row } from '../src/server/db.ts';
+import { tick } from '../src/server/worker.ts';
+
+export async function seedCases(now: Date) {
+  const cal = await asSystem(now, async tx => tx.cfg.calendar), today = manilaDate(now);
+  /** n working days before today, at an hour in Manila. */
+  const back = (n: number, hour = 9): Date => { let d = today; for (let i = 0; i < n || !isWorkday(d, cal);) { d = addDays(d, -1); if (isWorkday(d, cal)) i++; } return new Date(+startOfDay(d) + hour * 3600_000); };
+  const p = await new Play(back(40)).init(), day = (n: number, h = 9) => { p.now = back(n, h); if (p.now > now) p.now = new Date(+now - 3600_000); };
+  const out = (name: string) => [{ office: 'outside', name }], plo = [{ office: 'plo', name: 'Provincial Legal Office (PLO)' }], adm = { office: 'admin_office', name: 'Provincial Admin Office' };
+  const own = async (id: string, who: string, by = 'adminhead') => { const m = await p.model(id), t = m.tasks.find(x => x.step_instance_id === m.current!.id)!; if (t.people[0]?.id !== p.id(who)) await p.assign(id, [who], by, t.people.length ? 'Workload' : undefined); };
+  // Other offices confirm with the QR code, unless the settings let them sign in.
+  const scan = !!(await asSystem(now, async tx => tx.cfg.signInOffices)), who: Record<string, [string, string]> = { plo: ['Rico Samonte', 'Administrative Aide'], receiver: ['Lourdes Pangilin', 'Receiving Clerk'], focal: ['Nestor Abrenica', 'Office Focal'] };
+  const got = (reference: string, by: string, change?: (l: Row, i: number) => Row) => (scan ? p.qr(reference, ...who[by], change) : p.receive(by, reference, change));
+  const toAdmin = async (id: string) => { await p.write('researcher', id, 'LT10', 'We respectfully endorse the attached fictional request for your action.', [adm]); await p.advance('researcher', id); p.plus(90); await p.advance('adminhead', id); p.plus(60); const s = await p.send('researcher', id, adm.office, adm.name, [await p.letterItem(id, 'Endorsement letter'), { description: 'Request folder', pages: 12 }]); await p.advance('researcher', id); return s.reference as string; };
+
+  // W4: finished, waiting for a reply, in transit, partly delivered, returned, new
+  day(38); let id = await p.open('W4', 'LT09', 'Response to an inquiry on records schedule', { channel: 'email' }); await p.w4ToRelease(id, 'LT09', plo); p.plus(60); let s = await p.send('researcher', id, 'plo', plo[0].name, [await p.letterItem(id)]); day(37); await got(s.reference, 'plo'); await p.advance('researcher', id); await p.do('researcher', 'case.close', { caseId: id });
+  day(6); id = await p.open('W4', 'LT10', 'Endorsement of the sample training request', { channel: 'paper' }); await p.w4ToRelease(id, 'LT10', plo, 'assistant'); day(5); s = await p.send('assistant', id, 'plo', plo[0].name, [await p.letterItem(id)]); day(4); await got(s.reference, 'plo'); await p.advance('assistant', id); await p.do('assistant', 'case.close', { caseId: id });
+  day(8); id = await p.open('W4', 'LT09', 'Response on the request for a certified copy', { channel: 'email', facts: { reply_required: 'yes' } }); await p.w4ToRelease(id, 'LT09', out('Ms. Amara Quillon')); day(6); s = await p.send('researcher', id, 'outside', 'Ms. Amara Quillon', [await p.letterItem(id)]); day(5); await p.copy('records', id, s.transmittalId, 'Ms. Amara Quillon'); await p.advance('researcher', id);
+  day(3); id = await p.open('W4', 'LT10', 'Endorsement of the equipment inventory report', { channel: 'paper' }); await p.w4ToRelease(id, 'LT10', plo); day(1); await p.send('researcher', id, 'plo', plo[0].name, [await p.letterItem(id), { description: 'Inventory report', pages: 8 }]);
+  day(5); id = await p.open('W4', 'LT11', 'Memorandum on the year-end filing schedule'); const three = [plo[0], adm, { office: 'hr_office', name: 'Human Resources Office' }]; await p.w4ToRelease(id, 'LT11', three, 'assistant'); const refs: string[] = []; for (const t of three) refs.push((await p.send('assistant', id, t.office, t.name, [await p.letterItem(id)])).reference); day(3); await got(refs[0], 'plo'); await got(refs[1], 'receiver');
+  day(4); id = await p.open('W4', 'LT09', 'Response to a request for meeting minutes'); await p.assign(id, ['assistant']); await p.advance('assistant', id); await p.write('assistant', id, 'LT09', 'Thank you for your letter. The minutes are being prepared.', out('Mr. Dario Venturina')); await p.advance('assistant', id); day(2); await p.advance('adminhead', id, 'return', 'Please state when the minutes will be ready.');
+  day(2); id = await p.open('W4', 'LT09', 'Response on the venue reservation'); await p.w4ToRelease(id, 'LT09', out('Ms. Celina Farol'));
+  day(1); id = await p.open('W4', 'LT11', 'Memorandum on visitor registration'); await p.assign(id, ['researcher']); await p.advance('researcher', id); await p.write('researcher', id, 'LT11', 'All units shall register visitors at the front desk.', plo); await p.advance('researcher', id); p.plus(60); await p.advance('adminhead', id);
+  day(1, 14); await p.open('W4', 'LT10', 'Endorsement of a sample internship request', { channel: 'email' });
+
+  // W1
+  day(20); id = await p.open('W1', 'LT01', 'MOA with Harbor Light Foundation (fictional)', { by: 'manager', channel: 'paper' }); day(18); await p.advance('researcher', id); await p.write('researcher', id, 'LT01', 'This is a fictional agreement for demonstration.', [{ office: 'governor_office', name: "Governor's Office" }], { paper: 'LONG' }); await p.advance('researcher', id); day(17); await p.advance('adminhead', id);
+  day(4); id = await p.open('W1', 'LT03', 'Affiliation agreement with Sample Nursing College', { by: 'manager' }); day(2); await p.advance('researcher', id);
+  // W2
+  day(16); id = await p.open('W2', 'LT07', 'Cash advance for sample medical outreach', { by: scan ? 'liaison' : 'hospital', originOfficeId: p.office('hospital_a'), originName: undefined, channel: 'email' }); await p.evidence('researcher', id, 'checklist'); await p.advance('researcher', id); let r = await toAdmin(id); day(14); await got(r, 'receiver'); await p.advance('liaison', id);
+  day(3); id = await p.open('W2', 'LT05', 'SCO request, sample ward', { by: 'liaison', originOfficeId: p.office('hospital_b'), originName: undefined, channel: 'paper' }); await p.evidence('researcher', id, 'checklist'); await p.advance('researcher', id); await toAdmin(id);
+  // W3
+  day(12); id = await p.open('W3', 'LT08', 'Private practice request of Dr. Emil Sarmenta (fictional)', { channel: 'paper' }); await p.evidence('researcher', id, 'request_complete'); await p.advance('researcher', id); r = await toAdmin(id); day(10); await got(r, 'receiver'); await p.advance('liaison', id); day(7); await own(id, 'manager'); await p.evidence('manager', id, 'decision_document', 'Sample decision memo 14'); await p.advance('manager', id, 'deny', 'The schedule conflicts with duty hours.');
+  // W5
+  day(7); id = await p.open('W5', 'LT13', 'Submission of sample procurement records'); await own(id, 'researcher'); await p.write('researcher', id, 'LT13', 'We submit the listed fictional records.', plo); await p.advance('researcher', id); await p.evidence('researcher', id, 'items_checklist', 'Four items listed'); await p.advance('researcher', id); day(5); await p.advance('adminhead', id); s = await p.send('researcher', id, 'plo', plo[0].name, [await p.letterItem(id), { description: 'Annex A', pages: 4 }, { description: 'Annex B', pages: 6 }]); await p.advance('researcher', id); day(4); await got(s.reference, 'plo', (l, i) => (i === 2 ? { ...l, accepted: false, pages: null, remarks: 'Annex B was not in the folder' } : l));
+  // W6 (restricted: members only)
+  const secret = async (type: string, subject: string) => { const i = await p.submit('counsel', 'W6', type, subject, { members: ['records', 'researcher', 'adminhead'].map(u => p.id(u)) }); return (await p.do('records', 'intake.register', { intakeId: i, checked: true })).caseId as string; };
+  day(9); id = await secret('LT15', 'Fictional attendance matter, Employee A'); await own(id, 'counsel', 'counsel'); await p.evidence('counsel', id, 'evaluation', 'Sample evaluation note'); await p.advance('counsel', id, 'done', 'There is basis to proceed.'); await own(id, 'researcher', 'counsel'); await p.write('researcher', id, 'LT15', 'You are asked to explain in writing. This is a fictional notice.', out('Employee A (fictional)')); await p.advance('researcher', id);
+  day(2); await secret('LT14', 'Fictional incident report, sample storeroom');
+  // W7
+  day(11); id = await p.open('W7', 'LT17', 'Draft ordinance on sample archive fees', { by: scan ? 'adminhead' : 'focal', originName: undefined, originOfficeId: p.office('hr_office'), facts: { follow_through: 'yes' } }); await p.assign(id, ['researcher']); await p.advance('researcher', id); await p.write('researcher', id, 'LT17', 'Section 1. Title. This is a fictional draft.', [{ office: 'hr_office', name: 'HR focal' }], { paper: 'LONG' }); await p.advance('researcher', id); day(8); const reviewer = scan ? 'adminhead' : 'focal'; await p.assign(id, [reviewer]); await p.advance(reviewer, id); await p.advance(reviewer, id); s = await p.send('researcher', id, 'hr_office', 'HR focal', [await p.letterItem(id, 'Cleared draft')]); day(7); await got(s.reference, 'focal'); await p.advance('researcher', id);
+  day(4); id = await p.open('W7', 'LT19', 'Executive order creating a sample committee', { by: scan ? 'adminhead' : 'focal', originName: undefined, originOfficeId: p.office('hr_office') }); await p.assign(id, ['researcher']); await p.advance('researcher', id);
+  // Paper that went out for action and came back, and paper on its way back
+  if (scan) {
+    day(6); id = await p.open('W4', 'LT10', 'Endorsement of the sample supplies inventory', { channel: 'paper' }); s = await p.send('researcher', id, 'plo', 'Provincial Legal Office (PLO)', [{ description: 'Inventory folder for comment', pages: 14 }], { purpose: 'routing' }); p.plus(75); await got(s.reference, 'plo'); day(5, 14); await p.qrBack(s.reference, ...who.plo, 'Arvin Delmonte'); p.plus(35); await p.back('records', id, s.reference);
+    day(2); id = await p.open('W4', 'LT09', 'Response on the shared vehicle schedule', { channel: 'paper' }); s = await p.send('researcher', id, 'admin_office', 'Provincial Admin Office', [{ description: 'Vehicle schedule for comment', pages: 5 }], { purpose: 'routing' }); p.plus(50); await got(s.reference, 'receiver'); day(0, 8); await p.qrBack(s.reference, ...who.receiver, 'Arvin Delmonte');
+  }
+  // Entries still waiting, and the shared log
+  day(0, 8); await p.submit(scan ? 'liaison' : 'hospital', 'W2', 'LT06', 'SDO request, sample laboratory', { originOfficeId: p.office('hospital_a'), originName: undefined, channel: 'email' }); await p.submit('adminhead', 'W4', 'LT09', 'Response to a sample survey', { channel: 'email' });
+  day(1); await p.do('liaison', 'intake.logLine', { date: manilaDate(p.now), source: 'liaison_register', description: 'Brown envelope, sample laboratory supplies', origin: 'Bahia Azul Sample Hospital' });
+  await tick(now);
+}

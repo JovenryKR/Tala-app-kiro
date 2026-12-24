@@ -18,7 +18,7 @@ import {
 import { getLettersByCase, getLetterRecipients, listLetterTemplates } from '@/modules/letters/repository';
 import { authenticate } from '@/modules/identity/middleware';
 import { logger } from '@/utils/logger';
-import { APIResponse, ValidationError } from '@/types/index';
+import { APIResponse, AuthenticationError, ValidationError } from '@/types/index';
 
 const router = Router();
 
@@ -32,7 +32,10 @@ router.use(authenticate);
 router.post('/letters', async (req: Request, res: Response): Promise<void> => {
   try {
     const { caseId, templateCode, customMessage, recipientOfficeIds } = req.body;
-    const userId = (req as any).user.userId;
+    const userId = req.auth?.userId;
+    if (!userId) {
+      throw new AuthenticationError('Not authenticated');
+    }
 
     if (!caseId || !templateCode || !recipientOfficeIds || recipientOfficeIds.length === 0) {
       throw new ValidationError('Missing required fields: caseId, templateCode, recipientOfficeIds');
@@ -152,7 +155,10 @@ router.post('/letters/:letterId/receipt', async (req: Request, res: Response): P
   try {
     const { letterId } = req.params;
     const { letterRecipientId, signature } = req.body;
-    const userId = (req as any).user.userId;
+    const userId = req.auth?.userId;
+    if (!userId) {
+      throw new AuthenticationError('Not authenticated');
+    }
 
     if (!letterRecipientId || !signature) {
       throw new ValidationError('Missing required fields: letterRecipientId, signature');

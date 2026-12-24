@@ -8,6 +8,7 @@ import authRoutes from './routes/auth';
 import casesRoutes from './routes/cases';
 import lettersRoutes from './routes/letters';
 import workflowRoutes from './routes/workflow';
+import transmittalRoutes from './routes/transmittals';
 
 config();
 
@@ -35,6 +36,7 @@ app.use('/auth', authRoutes);
 app.use('/cases', casesRoutes);
 app.use('/', lettersRoutes);
 app.use('/', workflowRoutes);
+app.use('/', transmittalRoutes);
 
 // 404 handler
 app.use((_req: Request, res: Response): void => {

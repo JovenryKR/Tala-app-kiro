@@ -1,0 +1,24 @@
+# Frontend UI/UX Audit
+
+**Application:** TALA — Legal Services Monitoring Dashboard  
+**Stack:** Next.js 16.5.3 (App Router, SSR/RSC), React 19.3.1, TypeScript, Vanilla CSS (`src/app/globals.css`), PostgreSQL  
+**Primary References:** Apple Human Interface Guidelines (HIG), WCAG 2.2 Level AA, Nielsen Norman Group 10 Heuristics, IBM Carbon (data-intensive tables/lists), GOV.UK Design System (plain-language forms).
+
+## 1. Baseline Evaluation
+
+The existing frontend already had strong semantic HTML foundations, server-rendered routes, keyboard-accessible expandable rows, and zero `axe-core` violations on the 24 audited screens. However, the baseline audit identified concrete gaps in design-token centralization, inline form recovery, destructive action differentiation, responsive card/nav ergonomics, and route-transition/error state polish.
+
+## 2. Audit Matrix
+
+| ID | Page / Component | Finding | Evidence | User Impact | Design Reference | Severity | Recommended Fix | Status |
+|---|---|---|---|---|---|---|---|---|
+| F-01 | `src/app/globals.css` | Hardcoded magic values for spacing, radii, shadows, and hover tints instead of centralized design tokens | `globals.css` lines 1–78 | Inconsistent visual rhythm and higher maintenance cost | Apple HIG (Consistency), Design Tokens | P1 | Define `--sp-*`, `--r-*`, `--shadow-*`, `--ease`, `--dur-*`, and semantic surface tokens at `:root` | Fixed |
+| F-02 | `src/app/globals.css` | Font stack referenced unloaded `Montserrat` and `Inter`, falling back inconsistently across OSes | `--head` / `--body` in `globals.css` | Suboptimal typographic crispness and heading/body hierarchy | Apple HIG (Typography) | P2 | Standardize on Apple HIG system font stack (`-apple-system`, `SF Pro Display/Text`, `Segoe UI`, `system-ui`) with `font-display: swap` on `Letter` | Fixed |
+| F-03 | `src/components/ActionForm.tsx` | Expanded `<details className="act">` forms lacked an inline Cancel/Close button | `ActionForm.tsx` lines 35–44 | Users had to scroll back up to re-click `<summary>` to dismiss an opened action | Nielsen #3 (User Control & Freedom) | P1 | Add `Cancel` button inside expanded inline forms to close `<details>` and clear errors | Fixed |
+| F-04 | `ActionForm.tsx`, `CaseRecord.tsx`, `intake/page.tsx`, `settings/page.tsx` | Destructive actions (`Cancel case`, `Cancel letter`, `Withdraw`, `Reject`, `Disable account`) looked identical to standard actions | `ActionForm.tsx`, `CaseRecord.tsx` | Increased risk of accidental destructive clicks | Apple HIG (Destructive Actions), Nielsen #5 (Error Prevention) | P1 | Add `danger` prop and `.btn.danger` styling for destructive commands | Fixed |
+| F-05 | `src/components/Small.tsx` | Password input on `/login` lacked a visibility toggle | `LoginForm` in `Small.tsx` | Higher login typo rate on mobile/long demo passwords | GOV.UK / NN/g (Form Usability) | P2 | Add accessible `Show`/`Hide` toggle with `aria-pressed` | Fixed |
+| F-06 | `src/components/Composer.tsx` | Live letter preview scrolled out of view while editing long letters; unsaved state was low-contrast muted text | `Composer.tsx` lines 39–46 | Writers lost visual context of page breaks and save status | Apple HIG (Direct Manipulation & Feedback) | P2 | Make `.compose-preview` sticky on desktop and render semantic `Unsaved changes` / `Version N saved` tags | Fixed |
+| F-07 | `src/app/reports/page.tsx` | `Age of open cases` bar chart lacked track background for proportion reading | `reports/page.tsx` line 22 | Harder to judge relative bar lengths at a glance | IBM Carbon (Data Visualization) | P3 | Add `.bar-track` and `.bar-fill` pill bars | Fixed |
+| F-08 | `src/app/loading.tsx`, `error.tsx`, `not-found.tsx` | Missing `loading.tsx` route fallback; `error.tsx` and `not-found.tsx` lacked brand header | `src/app/` | Abrupt transitions on slow connections; disorienting error pages | Nielsen #1 (Visibility of System Status) | P2 | Add accessible `loading.tsx` (`role="status"`) and `TALA` brand context to `error.tsx` and `not-found.tsx` | Fixed |
+| F-09 | `src/app/globals.css` (`.links`, `.cards`) | Mobile nav bar clipped right-most tab without scroll-snap/padding; 8-column cards cramped at 1100–1180px | `home-375.png`, `globals.css` | Poorer tablet/mobile ergonomics | Apple HIG (Adaptive Layouts) | P2 | Add `repeat(4, minmax(0, 1fr))` card breakpoint at `<=1180px` and `scroll-snap-type: x proximity` on mobile `.links` | Fixed |
+| F-10 | `tests/e2e/screens.test.ts` (Baseline) | Pre-existing test expects `'Carmen Olivar'` after `records` login while `seed/demo-accounts.json` has `'Maria Lopez'` | `screens.test.ts:25` vs `seed/demo-accounts.json:37` | Baseline `screens.test.ts` login test fails until seed/test align | QA / Test Integrity | P2 | Documented out-of-scope test/seed mismatch (preserved `seed/demo-accounts.json` per constraints) | Documented |

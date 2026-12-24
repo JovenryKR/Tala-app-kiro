@@ -1,7 +1,14 @@
 import { Router, Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { authenticate, requireRole } from '@/modules/identity/middleware';
-import { createCase, getCaseById, isCaseMember, getCaseHistory } from '@/modules/cases/repository';
+import {
+  createCase,
+  getCaseById,
+  isCaseMember,
+  getCaseHistory,
+  listVisibleCases,
+  getVisibleDashboardSummary,
+} from '@/modules/cases/repository';
 import { generateReference } from '@/modules/cases/reference';
 import {
   ValidationError,
@@ -97,6 +104,79 @@ router.post('/', requireRole('legal_researcher', 'records'), async (req: Request
 });
 
 /**
+ * GET /cases
+ * List cases strictly filtered by office scope, W6 membership, and role
+ */
+router.get('/', async (req: Request, res: Response): Promise<void> => {
+  try {
+    if (!req.auth) {
+      throw new AuthorizationError('Not authenticated');
+    }
+
+    const { categoryCode, status, search } = req.query;
+    const cases = await listVisibleCases(req.auth.officeId, req.auth.userId, req.auth.roles, {
+      categoryCode: typeof categoryCode === 'string' ? categoryCode : undefined,
+      status: typeof status === 'string' ? status : undefined,
+      search: typeof search === 'string' ? search : undefined,
+    });
+
+    const response: APIResponse<CaseRecord[]> = {
+      status: 'success',
+      data: cases,
+      timestamp: new Date(),
+    };
+
+    res.json(response);
+  } catch (error) {
+    logger.error('Case list retrieval error', { error });
+    res.status(error instanceof AuthorizationError ? error.statusCode : 500).json({
+      status: 'error',
+      error: {
+        code: error instanceof AuthorizationError ? error.code : 'INTERNAL_ERROR',
+        message: error instanceof AuthorizationError ? error.message : 'Case listing failed',
+      },
+      timestamp: new Date(),
+    });
+  }
+});
+
+/**
+ * GET /cases/dashboard/summary
+ * Permission-filtered category counts excluding W6 for non-members and Liaison
+ */
+router.get('/dashboard/summary', async (req: Request, res: Response): Promise<void> => {
+  try {
+    if (!req.auth) {
+      throw new AuthorizationError('Not authenticated');
+    }
+
+    const summary = await getVisibleDashboardSummary(
+      req.auth.officeId,
+      req.auth.userId,
+      req.auth.roles
+    );
+
+    const response: APIResponse = {
+      status: 'success',
+      data: { categories: summary },
+      timestamp: new Date(),
+    };
+
+    res.json(response);
+  } catch (error) {
+    logger.error('Dashboard summary retrieval error', { error });
+    res.status(error instanceof AuthorizationError ? error.statusCode : 500).json({
+      status: 'error',
+      error: {
+        code: error instanceof AuthorizationError ? error.code : 'INTERNAL_ERROR',
+        message: error instanceof AuthorizationError ? error.message : 'Summary retrieval failed',
+      },
+      timestamp: new Date(),
+    });
+  }
+});
+
+/**
  * GET /cases/:caseId
  * Retrieve case details
  * Permission: User must be case owner or member (W6 check)
@@ -148,6 +228,79 @@ router.get('/:caseId', async (req: Request, res: Response): Promise<void> => {
         timestamp: new Date(),
       });
     }
+  }
+});
+
+/**
+ * GET /cases
+ * List cases strictly filtered by office scope, W6 membership, and role
+ */
+router.get('/', async (req: Request, res: Response): Promise<void> => {
+  try {
+    if (!req.auth) {
+      throw new AuthorizationError('Not authenticated');
+    }
+
+    const { categoryCode, status, search } = req.query;
+    const cases = await listVisibleCases(req.auth.officeId, req.auth.userId, req.auth.roles, {
+      categoryCode: typeof categoryCode === 'string' ? categoryCode : undefined,
+      status: typeof status === 'string' ? status : undefined,
+      search: typeof search === 'string' ? search : undefined,
+    });
+
+    const response: APIResponse<CaseRecord[]> = {
+      status: 'success',
+      data: cases,
+      timestamp: new Date(),
+    };
+
+    res.json(response);
+  } catch (error) {
+    logger.error('Case list retrieval error', { error });
+    res.status(error instanceof AuthorizationError ? error.statusCode : 500).json({
+      status: 'error',
+      error: {
+        code: error instanceof AuthorizationError ? error.code : 'INTERNAL_ERROR',
+        message: error instanceof AuthorizationError ? error.message : 'Case listing failed',
+      },
+      timestamp: new Date(),
+    });
+  }
+});
+
+/**
+ * GET /cases/dashboard/summary
+ * Permission-filtered category counts excluding W6 for non-members and Liaison
+ */
+router.get('/dashboard/summary', async (req: Request, res: Response): Promise<void> => {
+  try {
+    if (!req.auth) {
+      throw new AuthorizationError('Not authenticated');
+    }
+
+    const summary = await getVisibleDashboardSummary(
+      req.auth.officeId,
+      req.auth.userId,
+      req.auth.roles
+    );
+
+    const response: APIResponse = {
+      status: 'success',
+      data: { categories: summary },
+      timestamp: new Date(),
+    };
+
+    res.json(response);
+  } catch (error) {
+    logger.error('Dashboard summary retrieval error', { error });
+    res.status(error instanceof AuthorizationError ? error.statusCode : 500).json({
+      status: 'error',
+      error: {
+        code: error instanceof AuthorizationError ? error.code : 'INTERNAL_ERROR',
+        message: error instanceof AuthorizationError ? error.message : 'Summary retrieval failed',
+      },
+      timestamp: new Date(),
+    });
   }
 });
 

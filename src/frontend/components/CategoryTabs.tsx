@@ -7,10 +7,6 @@ interface CategoryTabsProps {
   onCategorySelect: (code: string) => void;
 }
 
-/**
- * Tab bar with 8 category cards (W1-W7 + Task Tracker)
- * Responsive: grid on mobile, flex row on desktop
- */
 export default function CategoryTabs({
   categories,
   selectedCategory,
@@ -18,24 +14,19 @@ export default function CategoryTabs({
 }: CategoryTabsProps): JSX.Element {
   return (
     <nav
-      className="bg-white border-b border-gray-200 sticky top-24 z-40"
+      className="bg-surface border-b border-line"
       role="tablist"
       aria-label="Service categories"
     >
-      <div className="max-w-7xl mx-auto px-4 py-4">
-        <div className="grid grid-cols-4 md:grid-cols-8 gap-2 md:gap-3 auto-rows-min">
+      <div className="max-w-7xl mx-auto px-4 py-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
           {categories.map((category) => (
-            <div
+            <CategoryCard
               key={category.code}
-              className="flex flex-col"
-              role="presentation"
-            >
-              <CategoryCard
-                {...category}
-                isSelected={selectedCategory === category.code}
-                onClick={() => onCategorySelect(category.code)}
-              />
-            </div>
+              {...category}
+              isSelected={selectedCategory === category.code}
+              onClick={() => onCategorySelect(category.code)}
+            />
           ))}
         </div>
       </div>

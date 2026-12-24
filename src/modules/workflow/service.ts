@@ -110,8 +110,12 @@ export async function transitionStep(
 
   // Check user permissions (T13)
   const userRolesResult = await query(
-    `SELECT DISTINCT rg.role_code FROM role_grants rg
-     WHERE rg.user_id = $1 AND rg.revoked_at IS NULL`,
+    `SELECT DISTINCT r.code as role_code
+     FROM role_grants rg
+     JOIN roles r ON rg.role_id = r.id
+     WHERE rg.user_id = $1
+       AND rg.revoked_at IS NULL
+       AND (rg.expires_at IS NULL OR rg.expires_at > NOW())`,
     [userId]
   );
 
