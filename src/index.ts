@@ -6,6 +6,7 @@ import { logger } from './utils/logger';
 import { ApplicationError, APIResponse } from './types/index';
 import authRoutes from './routes/auth';
 import casesRoutes from './routes/cases';
+import lettersRoutes from './routes/letters';
 
 config();
 
@@ -31,6 +32,7 @@ app.get('/health', (_req: Request, res: Response): void => {
 // Routes
 app.use('/auth', authRoutes);
 app.use('/cases', casesRoutes);
+app.use('/', lettersRoutes);
 
 // 404 handler
 app.use((_req: Request, res: Response): void => {

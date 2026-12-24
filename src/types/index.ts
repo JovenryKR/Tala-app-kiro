@@ -178,3 +178,43 @@ export class ConflictError extends ApplicationError {
     this.name = 'ConflictError';
   }
 }
+
+export interface Letter {
+  id: string;
+  reference: string;
+  caseId: string;
+  letterTemplateId: string;
+  composedByUserId: string;
+  status: 'draft' | 'finalized' | 'sent' | 'archived';
+  customMessage?: string;
+  pageCount: number;
+  fileSizeBytes: number;
+  pdfStoragePath: string;
+  qrCodeData: string;
+  createdAt: Date;
+  finalizedAt?: Date;
+  sentAt?: Date;
+  updatedAt: Date;
+}
+
+export interface LetterRecipient {
+  id: string;
+  letterId: string;
+  recipientOfficeId: string;
+  recipientRole?: string;
+  status: 'pending' | 'sent' | 'received' | 'archived';
+  sentAt?: Date;
+  receivedAt?: Date;
+  receiptSignature?: string;
+  receivedByUserId?: string;
+  createdAt: Date;
+}
+
+export interface LetterTemplate {
+  id: string;
+  code: string;
+  name: string;
+  categoryCode: string;
+  bodyTemplate: string;
+  createdAt: Date;
+}
