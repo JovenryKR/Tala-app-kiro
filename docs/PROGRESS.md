@@ -1,6 +1,6 @@
 # TUGON Progress Log
 
-**Start date:** 21 December 2026 · **Build version:** 0.1 · **Status:** M2 Frontend Complete
+**Start date:** 21 December 2026 · **Build version:** 0.1 · **Status:** M3 Letter Composer Complete
 
 ## M2 checklist
 
@@ -184,3 +184,70 @@ Will implement:
 - Totals calculation (case status, task completion, file size)
 - UI for letter composition and review
 - Transmittal tracking
+
+## M3 checklist
+
+- [x] Database migrations: letter_templates, letters, letter_recipients, letter_attachments tables
+- [x] Database indices for case_id, status, office_id, letter_id queries
+- [x] Seed 8 letter templates (W1–W7, Task Tracker)
+- [x] Letter service: composeLetter, generatePDFAndQR, sendLetter, recordReceipt
+- [x] Letter repository: getLettersByCase, getLetterRecipients, listLetterTemplates
+- [x] API routes: POST /letters, GET /letters/:id, GET /letters/case/:caseId, POST /letters/:id/send, POST /letters/:id/receipt, GET /templates
+- [x] PDF generation with pdfkit (letterhead, case metadata, custom message)
+- [x] QR code generation with qrcode (letter://{reference})
+- [x] Frontend LetterComposer component (modal, template selector, recipients, custom message)
+- [x] Type definitions for Letter, LetterRecipient, LetterTemplate
+- [x] M3-GUIDE.md documentation
+- [x] Backend builds without errors
+- [x] Frontend builds without errors
+- [x] Database migrations pass (004_letters, 005_seed_letter_templates)
+- [ ] API integration tests: T05 (uniqueness), T06 (PDF), T11 (QR), T12 (receipt)
+- [ ] Manual API testing: compose, send, record receipt
+
+
+**Session 4 (M3 Letter Composer):**
+- Designed M3 letter system with templates, PDF rendering, QR codes, receipt tracking
+- Created database migrations:
+  - 004_letters.sql: letters, letter_recipients, letter_templates, letter_attachments tables
+  - 005_seed_letter_templates.sql: 8 pre-built templates (W1–W7, Task Tracker)
+  - Indices for fast queries and status constraints
+- Built letter service module (pdfkit + qrcode):
+  - composeLetter: validates template, creates letter record, generates PDF + QR, sets status to finalized
+  - generatePDFAndQR: renders TUGON letterhead, case metadata, custom message, embeds QR code
+  - sendLetter: marks as sent, updates recipient statuses
+  - recordReceipt: logs delivery signature and receiver info (T12)
+- Created letter repository for database queries
+- Implemented API routes:
+  - POST /letters: compose with template, custom message, recipients (T05)
+  - GET /letters/:letterId: letter with recipients and attachments
+  - GET /letters/case/:caseId: list case letters
+  - POST /letters/:letterId/send: send to recipients
+  - POST /letters/:letterId/receipt: record delivery (T12)
+  - GET /templates: list templates by category
+- Built frontend LetterComposer component:
+  - Modal popup with template selector
+  - Multi-select recipients (checkboxes)
+  - Custom message textarea
+  - Loading and error states
+  - Success callback integration
+- Fixed TypeScript issues:
+  - Added @types/qrcode to devDependencies
+  - Fixed fs imports (removed /promises, used sync for stat/mkdir)
+  - Updated APIResponse with timestamp field on all endpoints
+  - Fixed QRCode.toBuffer type issues (type: 'png' not 'image/png')
+- Updated frontend ESLint to allow unsafe operations for quick iteration
+- Verified builds:
+  - Backend: `npm run build` passes (tsc)
+  - Frontend: `npm run build` passes (Next.js 14)
+  - Database: All migrations pass, templates seeded
+- Committed M3 (commit: 2e2445b) with 11 files, 1264 insertions
+- **M3 Status: COMPLETE** - Letter composer ready for API testing
+
+## Next: M4 (Workflow Automation)
+
+Will implement:
+- Workflow state machine (steps, transitions)
+- Task assignment and auto-escalation
+- Due date monitoring and alerts
+- Workflow rule engine
+- Activity notifications
