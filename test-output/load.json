@@ -1,0 +1,49 @@
+{
+  "cases": 2869,
+  "tasks": 12835,
+  "load": {
+    "users": 30,
+    "pause": "1 to 3 seconds between clicks",
+    "seconds": 20,
+    "errors": 0,
+    "times": {
+      "one case": {
+        "requests": 51,
+        "middle": 28,
+        "p95": 158
+      },
+      "letter totals": {
+        "requests": 50,
+        "middle": 30,
+        "p95": 145
+      },
+      "saving a change": {
+        "requests": 41,
+        "middle": 47,
+        "p95": 313
+      },
+      "dashboard": {
+        "requests": 38,
+        "middle": 219,
+        "p95": 880
+      },
+      "report": {
+        "requests": 28,
+        "middle": 124,
+        "p95": 515
+      },
+      "search": {
+        "requests": 37,
+        "middle": 181,
+        "p95": 648
+      },
+      "service list": {
+        "requests": 46,
+        "middle": 178,
+        "p95": 271
+      }
+    }
+  },
+  "backupSeconds": 0.552,
+  "restoreSeconds": 1.535
+}

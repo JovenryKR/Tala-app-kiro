@@ -1,0 +1,41 @@
+{
+  "at": "2026-12-24T15:41:13.492Z",
+  "results": [
+    {
+      "name": "names",
+      "ok": true,
+      "seconds": 0.1
+    },
+    {
+      "name": "types",
+      "ok": true,
+      "seconds": 0.2
+    },
+    {
+      "name": "unit tests",
+      "ok": true,
+      "seconds": 2.1,
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "name": "server tests",
+      "ok": true,
+      "seconds": 7.4,
+      "passed": 89,
+      "failed": 0
+    },
+    {
+      "name": "browser tests",
+      "ok": false,
+      "seconds": 96.1,
+      "passed": 37,
+      "failed": 16
+    },
+    {
+      "name": "load and recovery drill",
+      "ok": true,
+      "seconds": 38.2
+    }
+  ]
+}
