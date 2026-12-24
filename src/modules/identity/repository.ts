@@ -1,5 +1,5 @@
-import { query } from '@/db/client.js';
-import { User, RoleGrant } from '@/types/index.js';
+import { query } from '@/db/client';
+import { User, RoleGrant } from '@/types/index';
 
 export async function getUserByUsername(username: string): Promise<User | null> {
   const result = await query('SELECT * FROM users WHERE username = $1', [username]);

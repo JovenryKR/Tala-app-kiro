@@ -1,6 +1,6 @@
-import { query, getClient } from '@/db/client.js';
-import { CaseRecord, CaseHistoryEvent, CaseMembership } from '@/types/index.js';
-import { logger } from '@/utils/logger.js';
+import { query, getClient } from '@/db/client';
+import { CaseRecord, CaseHistoryEvent, CaseMembership } from '@/types/index';
+import { logger } from '@/utils/logger';
 
 /**
  * Create a new case with initial history event

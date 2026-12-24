@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* TUGON color scheme - defined as CSS variables for consistency */
+:root {
+  --tugon-rose: #8a2c5e;
+  --tugon-pink: #fbe3ec;
+  --tugon-mint: #5f8f6e;
+  --tugon-mint-bg: #e6f0e8;
+  --status-red: #b42318;
+  --status-amber: #9a5b00;
+  --status-green: #2f6b45;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* Accessibility: Focus visible outline */
+*:focus-visible {
+  outline: 3px solid var(--tugon-rose);
+  outline-offset: 2px;
+}
+
+/* Skip to content link */
+.skip-to-content {
+  position: absolute;
+  left: -9999px;
+  z-index: 999;
+  padding: 1rem;
+  background: var(--tugon-rose);
+  color: white;
+  text-decoration: none;
+}
+
+.skip-to-content:focus {
+  left: 0;
+  top: 0;
+}
+
+/* Responsive text sizing */
+@media (max-width: 640px) {
+  h1 {
+    font-size: 1.75rem;
+  }
+  h2 {
+    font-size: 1.5rem;
+  }
+}
+
+/* Print styles */
+@media print {
+  body {
+    background: white;
+  }
+  .no-print {
+    display: none;
+  }
+}

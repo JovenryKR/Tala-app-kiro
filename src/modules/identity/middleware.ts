@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
-import { extractTokenFromHeader, verifyToken } from './jwt.js';
-import { getUserByIdWithRoles } from './repository.js';
-import { AuthContext, AuthenticationError, AuthorizationError } from '@/types/index.js';
-import { logger } from '@/utils/logger.js';
+import { extractTokenFromHeader, verifyToken } from './jwt';
+import { getUserByIdWithRoles } from './repository';
+import { AuthContext, AuthenticationError, AuthorizationError } from '@/types/index';
+import { logger } from '@/utils/logger';
 
 declare global {
   namespace Express {

@@ -9,6 +9,7 @@ export interface User {
   email: string;
   fullName: string;
   officeId: string;
+  passwordHash?: string;
   deactivatedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;

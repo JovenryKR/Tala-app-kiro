@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
-import { JWTPayload, AuthContext, AuthenticationError } from '@/types/index.js';
-import { logger } from '@/utils/logger.js';
+import { JWTPayload, AuthContext, AuthenticationError } from '@/types/index';
+import { logger } from '@/utils/logger';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-in-production';
 const JWT_EXPIRY_HOURS = parseInt(process.env.JWT_EXPIRY_HOURS || '2');

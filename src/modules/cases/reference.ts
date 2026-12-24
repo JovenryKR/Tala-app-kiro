@@ -1,7 +1,7 @@
-import { query } from '@/db/client.js';
-import { ReferenceGenerationInput, ReferenceGenerationOutput, ConflictError } from '@/types/index.js';
+import { query } from '@/db/client';
+import { ReferenceGenerationInput, ReferenceGenerationOutput, ConflictError } from '@/types/index';
 import { v4 as uuidv4 } from 'uuid';
-import { logger } from '@/utils/logger.js';
+import { logger } from '@/utils/logger';
 
 /**
  * Generate a unique case reference in format: LS-YYYY-NNNN

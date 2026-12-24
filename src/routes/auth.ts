@@ -1,8 +1,8 @@
 import { Router, Request, Response } from 'express';
-import { generateToken } from '@/modules/identity/jwt.js';
-import { getUserByUsername, getActivRoleGrants } from '@/modules/identity/repository.js';
-import { AuthenticationError, ValidationError, APIResponse } from '@/types/index.js';
-import { logger } from '@/utils/logger.js';
+import { generateToken } from '@/modules/identity/jwt';
+import { getUserByUsername, getActivRoleGrants } from '@/modules/identity/repository';
+import { AuthenticationError, ValidationError, APIResponse } from '@/types/index';
+import { logger } from '@/utils/logger';
 import bcrypt from 'bcryptjs';
 
 const router = Router();
@@ -54,6 +54,11 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
 
     // Demo: Compare password with hashed value
     // In production, use real identity provider
+    if (!user.passwordHash) {
+      logger.warn('Login failed: password not set', { username });
+      throw new AuthenticationError('Invalid username or password');
+    }
+
     const passwordMatch = await bcrypt.compare(password, user.passwordHash);
     if (!passwordMatch) {
       logger.warn('Login failed: password mismatch', { username });

@@ -4,8 +4,8 @@
  * - T10: Revoked access fails immediately
  */
 
-import { withTransaction } from '@/__tests__/db-setup.js';
-import { getCaseById, isCaseMember } from '@/modules/cases/repository.js';
+import { withTransaction } from '@/__tests__/db-setup';
+import { getCaseById, isCaseMember } from '@/modules/cases/repository';
 import { v4 as uuidv4 } from 'uuid';
 
 describe('T09, T10: W6 Restricted Access Permissions', () => {

@@ -1,16 +1,16 @@
 import { Router, Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
-import { authenticate, requireRole } from '@/modules/identity/middleware.js';
-import { createCase, getCaseById, isCaseMember, getCaseHistory } from '@/modules/cases/repository.js';
-import { generateReference } from '@/modules/cases/reference.js';
+import { authenticate, requireRole } from '@/modules/identity/middleware';
+import { createCase, getCaseById, isCaseMember, getCaseHistory } from '@/modules/cases/repository';
+import { generateReference } from '@/modules/cases/reference';
 import {
   ValidationError,
   AuthorizationError,
   NotFoundError,
   APIResponse,
   CaseRecord,
-} from '@/types/index.js';
-import { logger } from '@/utils/logger.js';
+} from '@/types/index';
+import { logger } from '@/utils/logger';
 
 const router = Router();
 router.use(authenticate);

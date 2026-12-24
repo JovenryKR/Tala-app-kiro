@@ -4,6 +4,10 @@ export default {
   roots: ['<rootDir>/src'],
   testMatch: ['**/__tests__/**/*.ts', '**/?(*.)+(spec|test).ts'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
+  moduleNameMapper: {
+    '^@/(.*)$': '<rootDir>/src/$1',
+    '^@modules/(.*)$': '<rootDir>/src/modules/$1'
+  },
   collectCoverageFrom: [
     'src/**/*.ts',
     '!src/**/*.test.ts',
@@ -24,7 +28,12 @@ export default {
   globals: {
     'ts-jest': {
       tsconfig: {
-        esModuleInterop: true
+        esModuleInterop: true,
+        baseUrl: '.',
+        paths: {
+          '@/*': ['src/*'],
+          '@modules/*': ['src/modules/*']
+        }
       }
     }
   }

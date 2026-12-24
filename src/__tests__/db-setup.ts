@@ -3,10 +3,8 @@
  * Provides pooled database connection with transaction rollback between tests
  */
 
-import pg from 'pg';
-import { logger } from '@/utils/logger.js';
-
-const { Pool } = pg;
+import pg, { Pool } from 'pg';
+import { logger } from '@/utils/logger';
 
 let pool: Pool | null = null;
 

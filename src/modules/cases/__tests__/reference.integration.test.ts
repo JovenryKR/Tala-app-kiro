@@ -3,20 +3,19 @@
  * Tests atomic reference allocation with idempotency
  */
 
-import { withTransaction } from '@/__tests__/db-setup.js';
-import { generateReference } from '../reference.js';
+import { withTransaction } from '@/__tests__/db-setup';
+import { generateReference } from '../reference';
 import { v4 as uuidv4 } from 'uuid';
 
 describe('T01: Reference generation - unique allocation', () => {
   test('two simultaneous registrations get unique references', async () => {
-    const officeId = uuidv4();
     const year = new Date().getFullYear();
 
     await withTransaction(async (client) => {
       // Create test office
       const officeResult = await client.query(
         'INSERT INTO offices (code, name) VALUES ($1, $2) RETURNING id',
-        [`TEST-${officeId}`, 'Test Office']
+        [`TST-${Math.random().toString(36).substring(2, 8)}`, 'Test Office']
       );
       const testOfficeId = officeResult.rows[0].id;
 
@@ -42,7 +41,6 @@ describe('T01: Reference generation - unique allocation', () => {
   });
 
   test('same idempotency key returns existing reference on retry', async () => {
-    const officeId = uuidv4();
     const year = new Date().getFullYear();
     const idempotencyKey = uuidv4();
 
@@ -50,7 +48,7 @@ describe('T01: Reference generation - unique allocation', () => {
       // Create test office
       const officeResult = await client.query(
         'INSERT INTO offices (code, name) VALUES ($1, $2) RETURNING id',
-        [`TEST-${officeId}`, 'Test Office']
+        [`TST-${Math.random().toString(36).substring(2, 8)}`, 'Test Office']
       );
       const testOfficeId = officeResult.rows[0].id;
 
@@ -73,14 +71,13 @@ describe('T01: Reference generation - unique allocation', () => {
   });
 
   test('transmittal references use different padding (5 digits)', async () => {
-    const officeId = uuidv4();
     const year = new Date().getFullYear();
 
     await withTransaction(async (client) => {
       // Create test office
       const officeResult = await client.query(
         'INSERT INTO offices (code, name) VALUES ($1, $2) RETURNING id',
-        [`TEST-${officeId}`, 'Test Office']
+        [`TST-${Math.random().toString(36).substring(2, 8)}`, 'Test Office']
       );
       const testOfficeId = officeResult.rows[0].id;
 

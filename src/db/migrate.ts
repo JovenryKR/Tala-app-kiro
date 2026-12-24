@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import pool from './client.js';
-import { logger } from '../utils/logger.js';
+import pool from './client';
+import { logger } from '../utils/logger';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

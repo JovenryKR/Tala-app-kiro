@@ -2,10 +2,10 @@ import express, { Express, Request, Response, NextFunction } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import { config } from 'dotenv';
-import { logger } from './utils/logger.js';
-import { ApplicationError, APIResponse } from './types/index.js';
-import authRoutes from './routes/auth.js';
-import casesRoutes from './routes/cases.js';
+import { logger } from './utils/logger';
+import { ApplicationError, APIResponse } from './types/index';
+import authRoutes from './routes/auth';
+import casesRoutes from './routes/cases';
 
 config();
 
