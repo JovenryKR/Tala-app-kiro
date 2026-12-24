@@ -59,9 +59,7 @@ export default function CaseRecord({
         focus-within:ring-2 focus-within:ring-tugon-rose focus-within:ring-offset-2
         ${isOpen ? 'block' : 'hidden'}
       `}
-      role="region"
       aria-label={`Case details: ${caseData.reference}`}
-      aria-expanded={isOpen}
     >
       {/* Header row */}
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3 mb-4 pb-4 border-b border-gray-200">

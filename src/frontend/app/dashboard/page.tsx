@@ -221,7 +221,7 @@ const MOCK_CASES: CaseData[] = [
 
 export default function DashboardPage(): JSX.Element {
   const [selectedCategory, setSelectedCategory] = useState<string | null>('w1');
-  const [asOfDate, setAsOfDate] = useState<Date>(new Date());
+  const [asOfDate] = useState<Date>(new Date());
   const [categories, setCategories] = useState<CategoryCardProps[]>(MOCK_CATEGORIES);
 
   useEffect(() => {

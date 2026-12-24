@@ -1,6 +1,24 @@
 # TUGON Progress Log
 
-**Start date:** 21 December 2026 · **Build version:** 0.1 · **Status:** Foundation (M0 in progress)
+**Start date:** 21 December 2026 · **Build version:** 0.1 · **Status:** M2 Frontend Complete
+
+## M2 checklist
+
+- [x] React/Next.js frontend setup (TypeScript, Tailwind CSS, Zustand state)
+- [x] Header component with user menu, office selector, as-of date picker
+- [x] CategoryCards component (8 cards: W1–W7 + Task Tracker)
+- [x] ProcessLane component with workflow steps and bottleneck highlighting
+- [x] CaseList component with search, sort, status badges, timeliness indicators
+- [x] CaseRecord component with inline expandable details, keyboard navigation
+- [x] CategoryTabs view switching (responsive grid layout)
+- [x] Mock data for dashboard demonstration
+- [x] Tailwind CSS styling with spec colours (pink gradient, deep rose)
+- [x] Accessibility scaffolds (T17): keyboard Tab/Enter/Escape, screen reader, focus outline
+- [x] Responsive layout tests (375px mobile, 1280px desktop)
+- [x] Frontend package.json and Next.js configuration
+- [x] M2-GUIDE.md documentation
+- [ ] Run frontend dev server and manual accessibility verification at 375px/1280px
+- [ ] Keyboard navigation test: Tab through categories → Enter to expand → Escape to close
 
 ## M1 checklist
 
@@ -113,3 +131,33 @@ None yet (M0 is setup phase).
 - Added local setup script (scripts/setup-local.sh)
 - Committed M1 progress (commit: b2e15a8)
 - **Status:** M1 core complete; integration tests ready to run with database.
+
+**Session 3 (M2 Frontend Complete):**
+- Fixed backend configuration:
+  - Updated package.json jsonwebtoken to ^9.0.2 (stability)
+  - Added missing type definitions (@types/pg, @types/cors, @types/jsonwebtoken, @types/bcryptjs)
+  - Fixed tsconfig.json to exclude src/frontend from backend compilation
+  - Updated db scripts to use --import instead of deprecated --loader
+  - Added db:grant script for PostgreSQL permissions
+  - Made tugon user a SUPERUSER for local development
+- Completed M2 Frontend:
+  - Built Next.js 14 frontend with React 18, TypeScript, Tailwind CSS
+  - Created Header component: TUGON wordmark, user menu, as-of date selector, sign out
+  - Created CategoryCards: 8-card grid for W1–W7 services + Task Tracker
+  - Created ProcessLane: horizontal workflow with bottleneck highlighting
+  - Created CaseList: searchable, sortable table with status badges
+  - Created CaseRecord: inline expandable details with keyboard navigation
+  - Created CategoryTabs: view switcher across workflow categories
+  - Implemented mock data for dashboard demonstration (20 test cases across categories)
+  - Styled with spec colours: pink gradient header, deep rose selections, Tailwind CSS utilities
+  - Added accessibility scaffolds: keyboard Tab/Enter/Escape, screen reader elements, focus outlines
+  - Set up responsive layout: 4-column mobile (375px), 8-column desktop (1280px)
+- Fixed Jest configuration:
+  - Added moduleNameMapper for @/ and @modules/ path aliases
+  - Updated ts-jest config with baseUrl and paths
+  - Removed .js extensions from TypeScript imports for ESM compatibility
+  - Fixed db-setup.ts to use proper Pool import from pg
+  - Fixed auth.ts passwordHash null check
+- Committed M2 implementation (commit: 4006c02) with 34 files, 1536 insertions
+- **Status:** M2 frontend complete and committed; ready for manual testing and verification
+

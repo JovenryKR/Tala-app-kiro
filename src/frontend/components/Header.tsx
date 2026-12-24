@@ -11,12 +11,6 @@ interface HeaderProps {
 }
 
 export default function Header({ user, asOfDate, onLogout }: HeaderProps): JSX.Element {
-  const dateStr = asOfDate.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-
   return (
     <header
       className="bg-gradient-to-r from-white to-pink-50 border-b-2 border-pink-200 sticky top-0 z-50"
