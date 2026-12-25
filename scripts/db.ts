@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { DATA, local, urls } from './env.ts';
 
@@ -46,7 +47,7 @@ export async function createDatabase(name: string, { fresh = false, template = '
     return !r.rowCount;
   } finally { await c.end(); }
 }
-if (import.meta.main) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const cmd = process.argv[2];
   if (cmd === 'start') { await start(); console.log('Database is running.'); }
   else if (cmd === 'stop') { await stop(); console.log('Database is stopped.'); }
