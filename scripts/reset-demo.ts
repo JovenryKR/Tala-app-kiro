@@ -1,6 +1,7 @@
 // Rebuilds the fictional demo database. It touches only this app's own private database.
 import { rmSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { DATA, urls } from './env.ts';
 import { createDatabase, start } from './db.ts';
@@ -30,7 +31,7 @@ async function setup(name: string, fresh: boolean, clearFiles: boolean): Promise
   await closePool();
   return made || empty;
 }
-if (import.meta.main) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   // It resets the standard demo and nothing else, so it cannot be pointed at a restored copy by accident.
   if ((process.env.TUGON_DB ?? 'tugon') !== 'tugon' || process.env.TUGON_FILES) { console.error('This command resets only the standard demo. Clear TUGON_DB and TUGON_FILES first. Nothing was changed.'); process.exit(1); }
   if (!process.argv.includes('--yes')) { console.error('This deletes everything entered in the demo and creates the sample cases again.\nTo go on: npm run db:reset-demo -- --yes'); process.exit(1); }

@@ -5,6 +5,7 @@ import { AuthContext, AuthenticationError, AuthorizationError } from '@/types/in
 import { logger } from '@/utils/logger';
 
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       auth?: AuthContext;

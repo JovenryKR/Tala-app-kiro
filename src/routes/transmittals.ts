@@ -29,14 +29,11 @@ import { APIResponse, AuthenticationError, ValidationError } from '@/types/index
 
 const router = Router();
 
-// All routes require authentication
-router.use(authenticate);
-
 /**
  * POST /cases/:caseId/transmittals
  * Create transmittal for case (T11: QR code)
  */
-router.post('/cases/:caseId/transmittals', async (req: Request, res: Response): Promise<void> => {
+router.post('/cases/:caseId/transmittals', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { caseId } = req.params;
     const { recipientOfficeIds, coverLetter, documentIds } = req.body;
@@ -71,10 +68,46 @@ router.post('/cases/:caseId/transmittals', async (req: Request, res: Response): 
 });
 
 /**
+ * GET /transmittals/search
+ * Search transmittals by reference or case (registered BEFORE /:transmittalId to prevent route shadowing)
+ */
+router.get('/transmittals/search', authenticate, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { q, status } = req.query;
+
+    if (!q) {
+      throw new ValidationError('Search query required');
+    }
+
+    const results = await searchTransmittals(
+      q as string,
+      status as string,
+      20,
+      req.auth ? { userId: req.auth.userId, roles: req.auth.roles } : undefined
+    );
+
+    const response: APIResponse = {
+      status: 'success',
+      data: results,
+      timestamp: new Date(),
+    };
+
+    res.json(response);
+  } catch (error) {
+    logger.error('Search failed', error);
+    res.status(error instanceof ValidationError ? 400 : 500).json({
+      status: 'error',
+      message: 'Search failed',
+      timestamp: new Date(),
+    });
+  }
+});
+
+/**
  * GET /transmittals/:transmittalId
  * Get transmittal details with recipients and manifest
  */
-router.get('/transmittals/:transmittalId', async (req: Request, res: Response): Promise<void> => {
+router.get('/transmittals/:transmittalId', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { transmittalId } = req.params;
 
@@ -101,7 +134,7 @@ router.get('/transmittals/:transmittalId', async (req: Request, res: Response): 
  * GET /transmittals/case/:caseId
  * List transmittals for case
  */
-router.get('/transmittals/case/:caseId', async (req: Request, res: Response): Promise<void> => {
+router.get('/transmittals/case/:caseId', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { caseId } = req.params;
     const { status } = req.query;
@@ -129,7 +162,7 @@ router.get('/transmittals/case/:caseId', async (req: Request, res: Response): Pr
  * POST /transmittals/:transmittalId/send
  * Send transmittal to recipients
  */
-router.post('/transmittals/:transmittalId/send', async (req: Request, res: Response): Promise<void> => {
+router.post('/transmittals/:transmittalId/send', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { transmittalId } = req.params;
 
@@ -157,7 +190,7 @@ router.post('/transmittals/:transmittalId/send', async (req: Request, res: Respo
  * POST /transmittals/:transmittalId/receipt
  * Record receipt with signature (T12)
  */
-router.post('/transmittals/:transmittalId/receipt', async (req: Request, res: Response): Promise<void> => {
+router.post('/transmittals/:transmittalId/receipt', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { transmittalId } = req.params;
     const { transmittalRecipientId, signature, notes } = req.body;
@@ -189,10 +222,46 @@ router.post('/transmittals/:transmittalId/receipt', async (req: Request, res: Re
 });
 
 /**
+ * GET /transmittals/search
+ * Search transmittals by reference or case (registered BEFORE /:transmittalId to prevent route shadowing)
+ */
+router.get('/transmittals/search', authenticate, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { q, status } = req.query;
+
+    if (!q) {
+      throw new ValidationError('Search query required');
+    }
+
+    const results = await searchTransmittals(
+      q as string,
+      status as string,
+      20,
+      req.auth ? { userId: req.auth.userId, roles: req.auth.roles } : undefined
+    );
+
+    const response: APIResponse = {
+      status: 'success',
+      data: results,
+      timestamp: new Date(),
+    };
+
+    res.json(response);
+  } catch (error) {
+    logger.error('Search failed', error);
+    res.status(error instanceof ValidationError ? 400 : 500).json({
+      status: 'error',
+      message: 'Search failed',
+      timestamp: new Date(),
+    });
+  }
+});
+
+/**
  * GET /transmittals/:transmittalId/chain
  * Get custody chain for transmittal
  */
-router.get('/transmittals/:transmittalId/chain', async (req: Request, res: Response): Promise<void> => {
+router.get('/transmittals/:transmittalId/chain', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { transmittalId } = req.params;
 
@@ -219,7 +288,7 @@ router.get('/transmittals/:transmittalId/chain', async (req: Request, res: Respo
  * GET /dashboard/transmittals
  * Transmittal dashboard stats
  */
-router.get('/dashboard/transmittals', async (req: Request, res: Response): Promise<void> => {
+router.get('/dashboard/transmittals', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const stats = await getDashboardTransmittals();
 
@@ -235,37 +304,6 @@ router.get('/dashboard/transmittals', async (req: Request, res: Response): Promi
     res.status(500).json({
       status: 'error',
       message: 'Failed to get dashboard stats',
-      timestamp: new Date(),
-    });
-  }
-});
-
-/**
- * GET /transmittals/search
- * Search transmittals by reference or case
- */
-router.get('/transmittals/search', async (req: Request, res: Response): Promise<void> => {
-  try {
-    const { q, status } = req.query;
-
-    if (!q) {
-      throw new ValidationError('Search query required');
-    }
-
-    const results = await searchTransmittals(q as string, status as string);
-
-    const response: APIResponse = {
-      status: 'success',
-      data: results,
-      timestamp: new Date(),
-    };
-
-    res.json(response);
-  } catch (error) {
-    logger.error('Search failed', error);
-    res.status(error instanceof ValidationError ? 400 : 500).json({
-      status: 'error',
-      message: 'Search failed',
       timestamp: new Date(),
     });
   }

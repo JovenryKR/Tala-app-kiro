@@ -83,20 +83,46 @@ export async function getDashboardTransmittals(): Promise<any> {
 export async function searchTransmittals(
   searchQuery: string,
   status?: string,
-  limit: number = 20
+  limit: number = 20,
+  auth?: { userId: string; roles: string[] }
 ): Promise<any[]> {
-  let sql = `SELECT t.id, t.reference, t.case_id, t.status, t.created_at, c.reference as case_reference
+  const isLiaisonOnly =
+    auth && auth.roles.length > 0 && auth.roles.every((r) => r === 'liaison');
+  const isTechAdminOnly =
+    auth && auth.roles.length > 0 && auth.roles.every((r) => r === 'tech_admin');
+
+  if (isTechAdminOnly) return [];
+
+  const params: unknown[] = [`%${searchQuery}%`];
+  let idx = 2;
+
+  let sql = `SELECT t.id, t.reference,
+                    CASE WHEN c.category_code = 'W6' AND $${idx}::boolean THEN NULL ELSE t.case_id END as case_id,
+                    CASE WHEN c.category_code = 'W6' AND $${idx}::boolean THEN NULL ELSE c.reference END as case_reference,
+                    t.status, t.created_at
              FROM transmittals t
              JOIN cases c ON t.case_id = c.id
-             WHERE (t.reference ILIKE $1 OR c.reference ILIKE $1)`;
-  const params: any[] = [`%${searchQuery}%`];
+             WHERE (t.reference ILIKE $1 OR (c.category_code <> 'W6' AND c.reference ILIKE $1))`;
+  params.push(Boolean(isLiaisonOnly));
+  idx += 1;
 
-  if (status) {
-    sql += ' AND t.status = $2';
-    params.push(status);
+  if (!isLiaisonOnly && auth) {
+    sql += ` AND (c.category_code <> 'W6' OR EXISTS (
+      SELECT 1 FROM case_memberships cm
+      WHERE cm.case_id = c.id AND cm.user_id = $${idx} AND cm.removed_at IS NULL
+    ))`;
+    params.push(auth.userId);
+    idx += 1;
   }
 
-  sql += ` ORDER BY t.created_at DESC LIMIT ${limit}`;
+  if (status) {
+    sql += ` AND t.status = $${idx}`;
+    params.push(status);
+    idx += 1;
+  }
+
+  sql += ` ORDER BY t.created_at DESC LIMIT $${idx}`;
+  params.push(limit);
 
   const result = await query(sql, params);
   return result.rows;

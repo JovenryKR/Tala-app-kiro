@@ -21,5 +21,5 @@
     }
   },
   "include": ["src"],
-  "exclude": ["node_modules", "dist", "src/frontend", "**/*.test.ts", "**/*.integration.test.ts", "**/*.e2e.test.ts"]
+  "exclude": ["node_modules", "dist", "frontend", "**/*.test.ts", "**/*.integration.test.ts", "**/*.e2e.test.ts"]
 }

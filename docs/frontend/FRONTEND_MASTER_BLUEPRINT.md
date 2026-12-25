@@ -39,5 +39,5 @@ Transform TUGON's frontend from a single mock dashboard into a permission-driven
 ## Verification Snapshot
 
 - Backend: `npm run type-check`, `npm run build`, `npm run test:unit` (3/3 suites, 4/4 tests PASS).
-- Frontend Tests: `npx jest --config src/frontend/jest.config.cjs --forceExit` (3/3 suites, 20/20 tests PASS).
-- Frontend Build: `cd src/frontend && npm run type-check && npm run lint && npm run build` (0 errors, 0 ESLint warnings, 15/15 pages compiled, 87.3 kB shared First Load JS).
+- Frontend Tests: `npm run test:frontend` (3/3 suites, 20/20 tests PASS).
+- Frontend Build: `cd frontend && npm run type-check && npm run lint && npm run build` (0 errors, 0 ESLint warnings, 16/16 pages compiled, 87.3 kB shared First Load JS).

@@ -9,10 +9,10 @@
 | Backend `npm run type-check` | **PASS** | 0 TypeScript errors |
 | Backend `npm run build` | **PASS** | Compiled cleanly to `dist/` |
 | Backend `npm run test:unit` | **PASS** | 3/3 suites, 4/4 tests passed (`health`, `permissions`, `reference`) |
-| Frontend `npx jest --config src/frontend/jest.config.cjs` | **PASS** | 3/3 suites, 20/20 tests passed (`accessibility`, `workflows`, `permissions`) |
-| Frontend `npm run type-check` | **PASS** | 0 TypeScript errors (fixed missing `tsconfig.node.json` ref & import path) |
+| Frontend `npm run test:frontend` | **PASS** | 3/3 suites, 20/20 tests passed (`accessibility`, `workflows`, `permissions`) |
+| Frontend `npm run type-check` | **PASS** | 0 TypeScript errors |
 | Frontend `npm run lint` | **PASS** | 0 ESLint warnings or errors |
-| Frontend `npm run build` | **PASS** | 15/15 pages compiled (87.3 kB shared First Load JS) |
+| Frontend `npm run build` | **PASS** | 16/16 pages compiled (87.3 kB shared First Load JS) |
 
 ## Backward Compatibility
 Legacy component imports (`Header`, `CategoryCard`, `CategoryTabs`, `ProcessLane`, `CaseList`, `CaseRecord`, `LetterComposer`) remain intact and upgraded to semantic tokens.

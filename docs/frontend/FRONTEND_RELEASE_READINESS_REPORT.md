@@ -16,4 +16,4 @@
 4. Obtain explicit production deployment authorization.
 
 ## Rollback Instructions
-Because no database schema migrations were altered and no production data was touched, rollback consists solely of reverting the git commits covering `src/frontend/` and the small compatibility edits in `src/{modules/identity,modules/cases,modules/workflow,routes}/` and re-running `npm run build` + `cd src/frontend && npm run build`.
+Because no database schema migrations were altered and no production data was touched, rollback consists solely of reverting the git commits covering `frontend/` and the small compatibility edits in `src/{modules/identity,modules/cases,modules/workflow,routes}/` and re-running `npm run build:all`.

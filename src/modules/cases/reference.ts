@@ -34,8 +34,8 @@ export async function generateReference(
   }
 
   // Allocate new reference atomically
-  const client = await query('SELECT pg_advisory_xact_lock($1::bigint)', [
-    hashOfficeAndSeries(officeId, series, year),
+  await query('SELECT pg_advisory_xact_lock($1::bigint)', [
+    hashOfficeAndSeries(officeId, series, year).toString(),
   ]);
 
   const countResult = await query(
@@ -76,5 +76,5 @@ function hashOfficeAndSeries(officeId: string, series: string, year: number): bi
     hash = (hash << 5) - hash + str.charCodeAt(i);
     hash |= 0; // Convert to 32bit integer
   }
-  return BigInt(Math.abs(hash) % 9223372036854775807); // Max safe PostgreSQL bigint
+  return BigInt(Math.abs(hash)) % 9223372036854775807n; // Max safe PostgreSQL bigint
 }

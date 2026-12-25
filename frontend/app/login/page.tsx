@@ -17,7 +17,7 @@ export default function LoginPage() {
   const loginDemoPersona = useTugonStore((s) => s.loginDemoPersona);
   const loginWithLiveSession = useTugonStore((s) => s.loginWithLiveSession);
 
-  const [officeId, setOfficeId] = useState(OFFICES[0].id);
+  const [officeId, setOfficeId] = useState(OFFICES[0].code);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -120,7 +120,7 @@ export default function LoginPage() {
                 className="w-full h-10 px-3 rounded-control border border-line-strong bg-surface text-sm text-ink focus:border-accent focus:outline-none"
               >
                 {OFFICES.map((office) => (
-                  <option key={office.id} value={office.id}>
+                  <option key={office.id} value={office.code}>
                     {office.name}
                   </option>
                 ))}

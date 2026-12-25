@@ -4,6 +4,7 @@
  */
 
 import pg, { Pool } from 'pg';
+import { runWithClient } from '@/db/client';
 import { logger } from '@/utils/logger';
 
 let pool: Pool | null = null;
@@ -43,7 +44,7 @@ export async function withTransaction<T>(
 
   try {
     await client.query('BEGIN');
-    const result = await callback(client);
+    const result = await runWithClient(client, () => callback(client));
     await client.query('ROLLBACK'); // Always rollback for test isolation
     return result;
   } catch (error) {

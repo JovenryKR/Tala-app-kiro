@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import { query } from '@/db/client';
 import { generateToken } from '@/modules/identity/jwt';
 import { authenticate } from '@/modules/identity/middleware';
 import { getUserByUsername, getUserById, getActivRoleGrants } from '@/modules/identity/repository';
@@ -28,6 +29,28 @@ interface LoginResponse {
 }
 
 /**
+ * GET /auth/offices
+ * List available offices for login selector
+ */
+router.get('/offices', async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const result = await query('SELECT id, code, name FROM offices ORDER BY name ASC');
+    res.json({
+      status: 'success',
+      data: result.rows,
+      timestamp: new Date(),
+    });
+  } catch (error) {
+    logger.error('Offices list error', { error });
+    res.status(500).json({
+      status: 'error',
+      error: { code: 'INTERNAL_ERROR', message: 'Failed to load offices' },
+      timestamp: new Date(),
+    });
+  }
+});
+
+/**
  * POST /auth/login
  * Demo: Authenticate user and return JWT
  *
@@ -48,7 +71,14 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
       throw new AuthenticationError('Invalid username or password');
     }
 
-    if (user.officeId !== officeId) {
+    // Resolve office by UUID or office code (e.g. HDMP_LEGAL)
+    const officeResult = await query(
+      'SELECT id FROM offices WHERE id::text = $1 OR code = $1 LIMIT 1',
+      [officeId]
+    );
+    const resolvedOfficeId: string | undefined = officeResult.rows[0]?.id;
+
+    if (!resolvedOfficeId || user.officeId !== resolvedOfficeId) {
       logger.warn('Login failed: office mismatch', { username, providedOffice: officeId });
       throw new AuthenticationError('Invalid username or password');
     }
@@ -67,10 +97,10 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
     }
 
     // Get active roles
-    const roles = await getActivRoleGrants(user.id, officeId);
+    const roles = await getActivRoleGrants(user.id, resolvedOfficeId);
 
     // Generate token
-    const token = generateToken(user.id, user.username, officeId, roles);
+    const token = generateToken(user.id, user.username, resolvedOfficeId, roles);
 
     const response: APIResponse<LoginResponse> = {
       status: 'success',

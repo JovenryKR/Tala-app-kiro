@@ -129,7 +129,7 @@ async function buildManifest(
   transmittalId: string,
   documentIds?: string[]
 ): Promise<any> {
-  let files: any[] = [];
+  const files: any[] = [];
   let totalSize = 0;
 
   // Add case record
@@ -355,7 +355,7 @@ export async function sendTransmittal(transmittalId: string): Promise<void> {
 }
 
 /**
- * Record receipt with signature (T12)
+ * Record receipt with signature (T11 idempotent, T12 custody)
  */
 export async function recordReceipt(
   transmittalRecipientId: string,
@@ -363,6 +363,21 @@ export async function recordReceipt(
   notes: string | undefined,
   receivedByUserId: string
 ): Promise<any> {
+  // T11 idempotency: if already received, return existing receipt without duplicating custody
+  const existing = await query(
+    'SELECT * FROM transmittal_recipients WHERE id = $1',
+    [transmittalRecipientId]
+  );
+
+  if (existing.rows.length === 0) {
+    throw new ValidationError('Transmittal recipient not found');
+  }
+
+  if (existing.rows[0].status === 'received') {
+    logger.info('Idempotent receipt hit — already recorded', { transmittalRecipientId });
+    return existing.rows[0];
+  }
+
   const result = await query(
     `UPDATE transmittal_recipients 
      SET status = 'received', received_at = NOW(), receipt_signature = $1, 
@@ -372,16 +387,12 @@ export async function recordReceipt(
     [signature, notes || null, receivedByUserId, transmittalRecipientId]
   );
 
-  if (result.rows.length === 0) {
-    throw new ValidationError('Transmittal recipient not found');
-  }
-
   const recipient = result.rows[0];
 
   // Update transmittal if all recipients received
   const allReceivedResult = await query(
-    `SELECT COUNT(*) as total, 
-            COUNT(CASE WHEN status = 'received' THEN 1 END) as received
+    `SELECT COUNT(*)::int as total, 
+            COUNT(CASE WHEN status = 'received' THEN 1 END)::int as received
      FROM transmittal_recipients
      WHERE transmittal_id = $1`,
     [recipient.transmittal_id]

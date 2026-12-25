@@ -30,14 +30,11 @@ import { APIResponse, AuthenticationError, ValidationError } from '@/types/index
 
 const router = Router();
 
-// All routes require authentication
-router.use(authenticate);
-
 /**
  * POST /cases/:caseId/workflow/init
  * Initialize workflow for case
  */
-router.post('/cases/:caseId/workflow/init', async (req: Request, res: Response): Promise<void> => {
+router.post('/cases/:caseId/workflow/init', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { caseId } = req.params;
     const { categoryCode } = req.body;
@@ -72,7 +69,7 @@ router.post('/cases/:caseId/workflow/init', async (req: Request, res: Response):
  * POST /cases/:caseId/workflow/transition
  * Transition to next workflow step (T13: permission check)
  */
-router.post('/cases/:caseId/workflow/transition', async (req: Request, res: Response): Promise<void> => {
+router.post('/cases/:caseId/workflow/transition', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { caseId } = req.params;
     const { targetStepCode } = req.body;
@@ -107,7 +104,7 @@ router.post('/cases/:caseId/workflow/transition', async (req: Request, res: Resp
  * GET /cases/:caseId/workflow/status
  * Get current workflow state
  */
-router.get('/cases/:caseId/workflow/status', async (req: Request, res: Response): Promise<void> => {
+router.get('/cases/:caseId/workflow/status', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { caseId } = req.params;
 
@@ -134,7 +131,7 @@ router.get('/cases/:caseId/workflow/status', async (req: Request, res: Response)
  * GET /cases/:caseId/tasks
  * List tasks for case
  */
-router.get('/cases/:caseId/tasks', async (req: Request, res: Response): Promise<void> => {
+router.get('/cases/:caseId/tasks', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { caseId } = req.params;
     const { status } = req.query;
@@ -162,7 +159,7 @@ router.get('/cases/:caseId/tasks', async (req: Request, res: Response): Promise<
  * POST /cases/:caseId/tasks
  * Create task for step
  */
-router.post('/cases/:caseId/tasks', async (req: Request, res: Response): Promise<void> => {
+router.post('/cases/:caseId/tasks', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { caseId } = req.params;
     const { stepId, assignToUserId, dueDate } = req.body;
@@ -196,7 +193,7 @@ router.post('/cases/:caseId/tasks', async (req: Request, res: Response): Promise
  * POST /cases/:caseId/tasks/:taskId/complete
  * Complete task
  */
-router.post('/cases/:caseId/tasks/:taskId/complete', async (req: Request, res: Response): Promise<void> => {
+router.post('/cases/:caseId/tasks/:taskId/complete', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { taskId } = req.params;
     const userId = req.auth?.userId;
@@ -225,7 +222,7 @@ router.post('/cases/:caseId/tasks/:taskId/complete', async (req: Request, res: R
  * GET /dashboard/summary
  * Permission-filtered category counts excluding W6 for non-members and Liaison
  */
-router.get('/dashboard/summary', async (req: Request, res: Response): Promise<void> => {
+router.get('/dashboard/summary', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     if (!req.auth) {
       throw new AuthenticationError('Not authenticated');
@@ -258,7 +255,7 @@ router.get('/dashboard/summary', async (req: Request, res: Response): Promise<vo
  * GET /dashboard/escalations
  * Get escalated cases for manager (T14, T15)
  */
-router.get('/dashboard/escalations', async (req: Request, res: Response): Promise<void> => {
+router.get('/dashboard/escalations', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = req.auth?.userId;
     if (!userId) throw new AuthenticationError('Not authenticated');
@@ -293,7 +290,7 @@ router.get('/dashboard/escalations', async (req: Request, res: Response): Promis
  * POST /escalations/:escalationId/acknowledge
  * Acknowledge escalation
  */
-router.post('/escalations/:escalationId/acknowledge', async (req: Request, res: Response): Promise<void> => {
+router.post('/escalations/:escalationId/acknowledge', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { escalationId } = req.params;
     const userId = req.auth?.userId;
@@ -322,7 +319,7 @@ router.post('/escalations/:escalationId/acknowledge', async (req: Request, res: 
  * GET /notifications
  * Get pending notifications (T16)
  */
-router.get('/notifications', async (req: Request, res: Response): Promise<void> => {
+router.get('/notifications', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = req.auth?.userId;
     if (!userId) throw new AuthenticationError('Not authenticated');

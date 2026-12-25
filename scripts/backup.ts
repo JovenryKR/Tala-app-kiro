@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { DATA, urls } from './env.ts';
 import { pgBin, start } from './db.ts';
@@ -31,7 +32,7 @@ async function copy(db: string, files: string, out: string) {
   writeFileSync(path.join(out, 'manifest.json'), JSON.stringify({ madeAt: new Date().toISOString(), database: db, dumpSha256: sha(dump), files: list }, null, 2), { mode: 0o600 });
   return { files: list.length };
 }
-if (import.meta.main) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   await start(); const out = path.resolve(process.argv[2] ?? path.join(DATA, 'backups', new Date().toISOString().replace(/[:.]/g, '-'))), r = await backup(process.env.TUGON_DB ?? 'tugon', process.env.TUGON_FILES ?? path.join(DATA, 'files'), out);
   console.log(`Backup finished: ${out}\n${r.files} original files. It contains restricted records, so keep it in a protected place.`);
 }

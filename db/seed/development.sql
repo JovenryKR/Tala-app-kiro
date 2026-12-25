@@ -6,14 +6,14 @@ INSERT INTO offices (code, name, region) VALUES
   ('HDMP_ADMIN', 'HDMP Administration', 'Palawan'),
   ('CITY_ADMIN', 'City Administrator', 'Puerto Princesa');
 
--- Create fictional users (all in HDMP_LEGAL office)
+-- Create fictional users (all in HDMP_LEGAL office; demo password: tugon-demo-2026)
 INSERT INTO users (username, email, password_hash, full_name, office_id) VALUES
-  ('jane_manager', 'jane@hdmp.local', '$2a$10$0000000000000000000000000000000000000000000000000000', 'Jane Manager', (SELECT id FROM offices WHERE code = 'HDMP_LEGAL')),
-  ('john_researcher', 'john@hdmp.local', '$2a$10$0000000000000000000000000000000000000000000000000000', 'John Researcher', (SELECT id FROM offices WHERE code = 'HDMP_LEGAL')),
-  ('mary_counsel', 'mary@hdmp.local', '$2a$10$0000000000000000000000000000000000000000000000000000', 'Mary Legal Counsel', (SELECT id FROM offices WHERE code = 'HDMP_LEGAL')),
-  ('bob_liaison', 'bob@hdmp.local', '$2a$10$0000000000000000000000000000000000000000000000000000', 'Bob Liaison', (SELECT id FROM offices WHERE code = 'HDMP_LEGAL')),
-  ('alice_records', 'alice@hdmp.local', '$2a$10$0000000000000000000000000000000000000000000000000000', 'Alice Records', (SELECT id FROM offices WHERE code = 'HDMP_LEGAL')),
-  ('admin_head', 'admin@hdmp.local', '$2a$10$0000000000000000000000000000000000000000000000000000', 'Admin Head', (SELECT id FROM offices WHERE code = 'HDMP_LEGAL'));
+  ('jane_manager', 'jane@hdmp.local', '$2a$10$2yZrt2AT8RKpkaY1rZQKv.9Pkiot3b/A1zwY1E0fx2J4EZ7T25Bf.', 'Jane Manager', (SELECT id FROM offices WHERE code = 'HDMP_LEGAL')),
+  ('john_researcher', 'john@hdmp.local', '$2a$10$2yZrt2AT8RKpkaY1rZQKv.9Pkiot3b/A1zwY1E0fx2J4EZ7T25Bf.', 'John Researcher', (SELECT id FROM offices WHERE code = 'HDMP_LEGAL')),
+  ('mary_counsel', 'mary@hdmp.local', '$2a$10$2yZrt2AT8RKpkaY1rZQKv.9Pkiot3b/A1zwY1E0fx2J4EZ7T25Bf.', 'Mary Legal Counsel', (SELECT id FROM offices WHERE code = 'HDMP_LEGAL')),
+  ('bob_liaison', 'bob@hdmp.local', '$2a$10$2yZrt2AT8RKpkaY1rZQKv.9Pkiot3b/A1zwY1E0fx2J4EZ7T25Bf.', 'Bob Liaison', (SELECT id FROM offices WHERE code = 'HDMP_LEGAL')),
+  ('alice_records', 'alice@hdmp.local', '$2a$10$2yZrt2AT8RKpkaY1rZQKv.9Pkiot3b/A1zwY1E0fx2J4EZ7T25Bf.', 'Alice Records', (SELECT id FROM offices WHERE code = 'HDMP_LEGAL')),
+  ('admin_head', 'admin@hdmp.local', '$2a$10$2yZrt2AT8RKpkaY1rZQKv.9Pkiot3b/A1zwY1E0fx2J4EZ7T25Bf.', 'Admin Head', (SELECT id FROM offices WHERE code = 'HDMP_LEGAL'));
 
 -- Grant roles
 INSERT INTO role_grants (user_id, role_id, office_id) VALUES

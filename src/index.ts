@@ -17,13 +17,23 @@ const port = process.env.PORT || 3000;
 
 // Middleware
 app.use(helmet());
-app.use(cors());
+app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 
 // Request logging
 app.use((req: Request, res: Response, next: NextFunction): void => {
   logger.info(`${req.method} ${req.path}`);
   next();
+});
+
+// Root redirect to frontend UI when accessed in a browser
+const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
+app.get('/', (_req: Request, res: Response): void => {
+  res.redirect(302, frontendUrl);
+});
+
+app.get('/favicon.ico', (_req: Request, res: Response): void => {
+  res.status(204).end();
 });
 
 // Health check

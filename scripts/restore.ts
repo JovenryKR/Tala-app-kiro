@@ -1,6 +1,7 @@
 // Restores a backup beside the current data, never over it: npm run restore -- <backup folder> [new database name]
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { DATA, urls } from './env.ts';
 import { createDatabase, start } from './db.ts';
@@ -21,7 +22,7 @@ export async function restore(from: string, db: string, files: string) {
     const c = new pg.Client((await urls()).admin); await c.connect(); try { await c.query(`drop database if exists ${db} with (force)`); } finally { await c.end(); } rmSync(files, { recursive: true, force: true }); throw e;
   }
 }
-if (import.meta.main) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const from = process.argv[2]; if (!from) { console.error('Use: npm run restore -- <backup folder> [new database name]'); process.exit(1); }
   const db = process.argv[3] ?? 'tugon_restored_' + new Date().toISOString().replace(/\D/g, '').slice(0, 14), files = path.join(DATA, 'files-' + db); await start(); const r = await restore(path.resolve(from), db, files);
   console.log(`Restored and checked: ${r.rows.cases} cases, ${r.files.length} original files. The current data was not touched.\nTo open the restored copy: TUGON_DB=${db} TUGON_FILES="${files}" npm run demo`);

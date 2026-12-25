@@ -22,14 +22,11 @@ import { APIResponse, AuthenticationError, ValidationError } from '@/types/index
 
 const router = Router();
 
-// All letter routes require authentication
-router.use(authenticate);
-
 /**
  * POST /letters
  * Compose a new letter for a case
  */
-router.post('/letters', async (req: Request, res: Response): Promise<void> => {
+router.post('/letters', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { caseId, templateCode, customMessage, recipientOfficeIds } = req.body;
     const userId = req.auth?.userId;
@@ -67,7 +64,7 @@ router.post('/letters', async (req: Request, res: Response): Promise<void> => {
  * GET /letters/:letterId
  * Get letter details with recipients
  */
-router.get('/letters/:letterId', async (req: Request, res: Response): Promise<void> => {
+router.get('/letters/:letterId', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { letterId } = req.params;
 
@@ -98,7 +95,7 @@ router.get('/letters/:letterId', async (req: Request, res: Response): Promise<vo
  * GET /letters/case/:caseId
  * List all letters for a case
  */
-router.get('/letters/case/:caseId', async (req: Request, res: Response): Promise<void> => {
+router.get('/letters/case/:caseId', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { caseId } = req.params;
 
@@ -124,7 +121,7 @@ router.get('/letters/case/:caseId', async (req: Request, res: Response): Promise
  * POST /letters/:letterId/send
  * Send letter to recipients
  */
-router.post('/letters/:letterId/send', async (req: Request, res: Response): Promise<void> => {
+router.post('/letters/:letterId/send', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { letterId } = req.params;
 
@@ -151,7 +148,7 @@ router.post('/letters/:letterId/send', async (req: Request, res: Response): Prom
  * POST /letters/:letterId/receipt
  * Record delivery receipt (T12)
  */
-router.post('/letters/:letterId/receipt', async (req: Request, res: Response): Promise<void> => {
+router.post('/letters/:letterId/receipt', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { letterId } = req.params;
     const { letterRecipientId, signature } = req.body;
@@ -187,7 +184,7 @@ router.post('/letters/:letterId/receipt', async (req: Request, res: Response): P
  * GET /templates
  * List letter templates (optionally filtered by category)
  */
-router.get('/templates', async (req: Request, res: Response): Promise<void> => {
+router.get('/templates', authenticate, async (req: Request, res: Response): Promise<void> => {
   try {
     const { categoryCode } = req.query;
 

@@ -1,7 +1,10 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import pg from 'pg';
 import { logger } from '../utils/logger';
 
 const { Pool } = pg;
+
+const activeClientStorage = new AsyncLocalStorage<pg.PoolClient>();
 
 const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
@@ -16,10 +19,22 @@ pool.on('error', (err) => {
   process.exit(-1);
 });
 
+/**
+ * Run a callback with all `query()` calls bound to a specific transaction client
+ * (used by transactional tests and multi-step atomic operations).
+ */
+export function runWithClient<T>(
+  client: pg.PoolClient,
+  callback: () => Promise<T>
+): Promise<T> {
+  return activeClientStorage.run(client, callback);
+}
+
 export async function query(text: string, params?: unknown[]): Promise<pg.QueryResult> {
   const start = Date.now();
+  const executor = activeClientStorage.getStore() ?? pool;
   try {
-    const result = await pool.query(text, params);
+    const result = await executor.query(text, params);
     const duration = Date.now() - start;
     logger.debug({ text, duration }, 'Executed query');
     return result;
